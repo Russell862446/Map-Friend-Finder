@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Family Location"
+version = "1.0.0"
+id = "artifacts/location-share"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 18557
+
+[services.development]
+run = "pnpm --filter @workspace/location-share run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/location-share", "run", "build" ]
+publicDir = "artifacts/location-share/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "18557"
+BASE_PATH = "/"
