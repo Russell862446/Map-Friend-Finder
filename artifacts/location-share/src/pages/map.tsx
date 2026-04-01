@@ -2,8 +2,9 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
 import L from "leaflet";
 import { motion, AnimatePresence } from "framer-motion";
-import { Settings, UserPlus, Navigation2, ChevronUp } from "lucide-react";
+import { Settings, UserPlus, Navigation2, ChevronUp, ZoomIn, ZoomOut } from "lucide-react";
 import { useLocation } from "wouter";
+import { toast } from "sonner";
 import {
   useGetGroupLocations,
   getGetGroupLocationsQueryKey,
@@ -58,6 +59,47 @@ function FitBounds({ locations }: { locations: Array<{ latitude: number | null; 
   return null;
 }
 
+function ZoomButtons() {
+  const map = useMap();
+  return (
+    <div
+      className="leaflet-top leaflet-right"
+      style={{ pointerEvents: "auto", zIndex: 1000 }}
+    >
+      <div className="flex flex-col gap-1.5 mt-16 mr-0">
+        <button
+          data-testid="button-zoom-in"
+          onClick={() => map.zoomIn()}
+          className="w-11 h-11 rounded-2xl flex items-center justify-center"
+          style={{
+            background: "rgba(255,255,255,0.90)",
+            backdropFilter: "blur(12px)",
+            WebkitBackdropFilter: "blur(12px)",
+            boxShadow: "0 2px 10px rgba(0,0,0,0.12)",
+            border: "1px solid rgba(255,255,255,0.7)",
+          }}
+        >
+          <ZoomIn className="w-5 h-5 text-gray-700" />
+        </button>
+        <button
+          data-testid="button-zoom-out"
+          onClick={() => map.zoomOut()}
+          className="w-11 h-11 rounded-2xl flex items-center justify-center"
+          style={{
+            background: "rgba(255,255,255,0.90)",
+            backdropFilter: "blur(12px)",
+            WebkitBackdropFilter: "blur(12px)",
+            boxShadow: "0 2px 10px rgba(0,0,0,0.12)",
+            border: "1px solid rgba(255,255,255,0.7)",
+          }}
+        >
+          <ZoomOut className="w-5 h-5 text-gray-700" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function MapPage() {
   const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
@@ -67,6 +109,8 @@ export default function MapPage() {
   const [showPanel, setShowPanel] = useState(true);
   const panelTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [locationSharing, setLocationSharing] = useState<"idle" | "active" | "denied">("idle");
+  const [wavingTo, setWavingTo] = useState<number | null>(null);
+  const seenWaveIdsRef = useRef<Set<number>>(new Set());
   const updateLocationMutation = useUpdateLocation();
 
   const { data: currentUser } = useGetMe(
@@ -100,6 +144,7 @@ export default function MapPage() {
     return () => { if (panelTimerRef.current) clearTimeout(panelTimerRef.current); };
   }, [resetPanelTimer]);
 
+  // Location sharing
   useEffect(() => {
     if (!groupId || !userId) return;
     const sendLocation = () => {
@@ -118,6 +163,69 @@ export default function MapPage() {
     const interval = setInterval(sendLocation, 30000);
     return () => clearInterval(interval);
   }, [groupId, userId, queryClient]);
+
+  // Poll for incoming waves
+  useEffect(() => {
+    if (!userId) return;
+    const checkWaves = async () => {
+      try {
+        const res = await fetch(`/api/waves/incoming/${userId}`);
+        if (!res.ok) return;
+        const waves: Array<{ id: number; fromUserId: number; fromName: string; createdAt: string }> = await res.json();
+        for (const wave of waves) {
+          if (!seenWaveIdsRef.current.has(wave.id)) {
+            seenWaveIdsRef.current.add(wave.id);
+            toast(`👋 ${wave.fromName} says hi!`, {
+              duration: 5000,
+              style: {
+                background: "rgba(255,255,255,0.92)",
+                backdropFilter: "blur(16px)",
+                border: "1px solid rgba(0,0,0,0.08)",
+                borderRadius: "16px",
+                fontWeight: "600",
+                fontSize: "15px",
+                color: "#111",
+                boxShadow: "0 8px 32px rgba(0,0,0,0.12)",
+              },
+            });
+            revealPanel();
+          }
+        }
+      } catch {
+        // silent
+      }
+    };
+    checkWaves();
+    const interval = setInterval(checkWaves, 5000);
+    return () => clearInterval(interval);
+  }, [userId, revealPanel]);
+
+  const sendWave = async (toUserId: number, toName: string) => {
+    if (!userId || !groupId || wavingTo === toUserId) return;
+    setWavingTo(toUserId);
+    try {
+      await fetch("/api/waves", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fromUserId: userId, toUserId, groupId }),
+      });
+      toast(`👋 Said hi to ${toName}!`, {
+        duration: 3000,
+        style: {
+          background: "rgba(79,70,229,0.95)",
+          borderRadius: "16px",
+          fontWeight: "600",
+          fontSize: "15px",
+          color: "#fff",
+          boxShadow: "0 8px 32px rgba(79,70,229,0.35)",
+        },
+      });
+    } catch {
+      // silent
+    } finally {
+      setTimeout(() => setWavingTo(null), 3000);
+    }
+  };
 
   if (!groupId) {
     return (
@@ -159,6 +267,7 @@ export default function MapPage() {
           maxZoom={19}
         />
         <FitBounds locations={validLocations} />
+        <ZoomButtons />
         {(memberLocations ?? []).map((member) => {
           if (member.latitude == null || member.longitude == null) return null;
           const initials = member.name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
@@ -182,25 +291,28 @@ export default function MapPage() {
         })}
       </MapContainer>
 
-      {/* Top bar: settings button */}
-      <div className="absolute top-4 right-4 z-[1000]">
+      {/* Settings button — top right */}
+      <div
+        className="absolute top-4 right-4 z-[1000]"
+        onClick={(e) => e.stopPropagation()}
+      >
         <button
           data-testid="button-settings"
-          onClick={(e) => { e.stopPropagation(); setLocation("/settings"); }}
+          onClick={() => setLocation("/settings")}
           className="w-11 h-11 rounded-2xl flex items-center justify-center"
           style={{
-            background: "rgba(255,255,255,0.85)",
+            background: "rgba(255,255,255,0.90)",
             backdropFilter: "blur(12px)",
             WebkitBackdropFilter: "blur(12px)",
-            boxShadow: "0 2px 12px rgba(0,0,0,0.12)",
-            border: "1px solid rgba(255,255,255,0.6)",
+            boxShadow: "0 2px 10px rgba(0,0,0,0.12)",
+            border: "1px solid rgba(255,255,255,0.7)",
           }}
         >
           <Settings className="w-5 h-5 text-gray-700" />
         </button>
       </div>
 
-      {/* Location sharing status dot */}
+      {/* Location sharing status */}
       {locationSharing !== "idle" && (
         <div className="absolute top-4 left-4 z-[1000]">
           <div
@@ -221,7 +333,7 @@ export default function MapPage() {
         </div>
       )}
 
-      {/* Bottom ghost overlay panel */}
+      {/* Ghost bottom panel */}
       <AnimatePresence>
         {showPanel && (
           <motion.div
@@ -288,6 +400,8 @@ export default function MapPage() {
                     const flag = countryCodeToFlag(member.countryCode);
                     const initials = member.name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
                     const isMe = member.userId === userId;
+                    const isSendingWave = wavingTo === member.userId;
+
                     return (
                       <div
                         key={member.userId}
@@ -329,17 +443,39 @@ export default function MapPage() {
                           </div>
                         </div>
 
-                        {/* Online status */}
-                        <div className="flex-shrink-0 text-right">
-                          {member.latitude != null ? (
+                        {/* Wave button / nav icon */}
+                        {!isMe ? (
+                          <button
+                            data-testid={`button-wave-${member.userId}`}
+                            onClick={() => sendWave(member.userId, member.name)}
+                            disabled={isSendingWave}
+                            className="flex-shrink-0 w-9 h-9 rounded-xl flex items-center justify-center transition-all active:scale-90"
+                            style={{
+                              background: isSendingWave ? "rgba(79,70,229,0.15)" : "rgba(0,0,0,0.05)",
+                            }}
+                            title={`Say hi to ${member.name}`}
+                          >
+                            <span
+                              className="text-lg leading-none"
+                              style={{
+                                display: "inline-block",
+                                transform: isSendingWave ? "rotate(-20deg)" : "none",
+                                transition: "transform 0.3s ease",
+                              }}
+                            >
+                              👋
+                            </span>
+                          </button>
+                        ) : (
+                          member.latitude != null ? (
                             <Navigation2
-                              className="w-4 h-4 text-primary"
+                              className="flex-shrink-0 w-4 h-4 text-primary"
                               style={{ fill: "rgba(79,70,229,0.15)" }}
                             />
                           ) : (
-                            <div className="w-4 h-4" />
-                          )}
-                        </div>
+                            <div className="w-4 h-4 flex-shrink-0" />
+                          )
+                        )}
                       </div>
                     );
                   })}
@@ -357,7 +493,7 @@ export default function MapPage() {
         )}
       </AnimatePresence>
 
-      {/* Tab to reveal pill — when panel is hidden */}
+      {/* Reveal pill when panel is hidden */}
       <AnimatePresence>
         {!showPanel && (
           <motion.div
@@ -377,21 +513,19 @@ export default function MapPage() {
                 border: "1px solid rgba(255,255,255,0.6)",
               }}
             >
-              <div className="relative">
-                <div className="flex -space-x-2">
-                  {(memberLocations ?? []).slice(0, 3).map((m) => {
-                    const initials = m.name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
-                    return (
-                      <div
-                        key={m.userId}
-                        className="w-6 h-6 rounded-full border-2 border-white flex items-center justify-center text-white font-bold text-[9px]"
-                        style={{ backgroundColor: m.avatarColor }}
-                      >
-                        {initials}
-                      </div>
-                    );
-                  })}
-                </div>
+              <div className="flex -space-x-2">
+                {(memberLocations ?? []).slice(0, 3).map((m) => {
+                  const initials = m.name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+                  return (
+                    <div
+                      key={m.userId}
+                      className="w-6 h-6 rounded-full border-2 border-white flex items-center justify-center text-white font-bold text-[9px]"
+                      style={{ backgroundColor: m.avatarColor }}
+                    >
+                      {initials}
+                    </div>
+                  );
+                })}
               </div>
               <span className="text-xs font-semibold text-gray-700">
                 {(memberLocations ?? []).length} {(memberLocations ?? []).length === 1 ? "person" : "people"} tracked
@@ -401,6 +535,7 @@ export default function MapPage() {
           </motion.div>
         )}
       </AnimatePresence>
+
     </div>
   );
 }
