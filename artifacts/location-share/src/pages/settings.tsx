@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { motion } from "framer-motion";
-import { Copy, Check, MapPin, ArrowLeft, LogOut } from "lucide-react";
+import { Copy, Check, MapPin, ArrowLeft, LogOut, Mail, Share2 } from "lucide-react";
 import {
   useGetMe,
   getGetMeQueryKey,
@@ -49,11 +49,37 @@ export default function SettingsPage() {
     }
   }, [currentUser]);
 
+  const getJoinUrl = () => {
+    const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+    return `${window.location.origin}${base}/join?code=${group?.inviteCode ?? ""}`;
+  };
+
   const handleCopyCode = () => {
     if (!group?.inviteCode) return;
     navigator.clipboard.writeText(group.inviteCode);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleShareWhatsApp = () => {
+    if (!group?.inviteCode) return;
+    const msg = `Join my family location group "${group.name}"!\n\nTap this link to join: ${getJoinUrl()}\n\nOr open Family Location and enter code: *${group.inviteCode}*`;
+    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`, "_blank");
+  };
+
+  const handleShareEmail = () => {
+    if (!group?.inviteCode) return;
+    const subject = `Join my Family Location group — ${group.name}`;
+    const body = `Hi!\n\nI'd like to share my live location with you.\n\nJoin my group "${group.name}" by tapping this link:\n${getJoinUrl()}\n\nOr open Family Location and enter invite code: ${group.inviteCode}\n\nSee you on the map!`;
+    window.open(`mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`, "_self");
+  };
+
+  const handleNativeShare = async () => {
+    if (!group?.inviteCode) return;
+    const msg = `Join my family location group "${group.name}"! Use code ${group.inviteCode} or tap: ${getJoinUrl()}`;
+    if (navigator.share) {
+      await navigator.share({ title: "Family Location", text: msg, url: getJoinUrl() });
+    }
   };
 
   const handleSave = async () => {
@@ -120,12 +146,19 @@ export default function SettingsPage() {
             transition={{ duration: 0.4 }}
             className="bg-card border border-border rounded-2xl p-5 shadow-sm"
           >
-            <div className="flex items-center gap-2 mb-3">
-              <MapPin className="w-4 h-4 text-primary" />
-              <span className="font-semibold text-foreground text-sm">{group.name}</span>
+            <div className="flex items-center justify-between mb-1">
+              <div className="flex items-center gap-2">
+                <MapPin className="w-4 h-4 text-primary" />
+                <span className="font-semibold text-foreground text-sm">{group.name}</span>
+              </div>
+              <span className="text-xs text-muted-foreground">
+                {group.memberCount} member{group.memberCount !== 1 ? "s" : ""}
+              </span>
             </div>
-            <p className="text-xs text-muted-foreground mb-3">Share this code with people you want to track</p>
-            <div className="flex items-center gap-3">
+            <p className="text-xs text-muted-foreground mb-3">Share this code to invite family &amp; friends</p>
+
+            {/* Invite code + copy */}
+            <div className="flex items-center gap-3 mb-4">
               <div className="flex-1 bg-muted rounded-xl px-4 py-3 text-center">
                 <span
                   data-testid="text-invite-code"
@@ -137,14 +170,52 @@ export default function SettingsPage() {
               <button
                 data-testid="button-copy-code"
                 onClick={handleCopyCode}
-                className="w-12 h-12 bg-primary text-primary-foreground rounded-xl flex items-center justify-center hover:opacity-90 transition-opacity"
+                className="w-12 h-12 bg-primary text-primary-foreground rounded-xl flex items-center justify-center hover:opacity-90 active:scale-95 transition-all"
+                title="Copy code"
               >
                 {copied ? <Check className="w-5 h-5" /> : <Copy className="w-5 h-5" />}
               </button>
             </div>
-            <p className="text-xs text-muted-foreground mt-2 text-center">
-              {group.memberCount} member{group.memberCount !== 1 ? "s" : ""}
-            </p>
+
+            {/* Share buttons */}
+            <div className="flex gap-2">
+              {/* WhatsApp */}
+              <button
+                data-testid="button-share-whatsapp"
+                onClick={handleShareWhatsApp}
+                className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl font-semibold text-sm active:scale-95 transition-all"
+                style={{ background: "#25D366", color: "#fff" }}
+              >
+                <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+                </svg>
+                WhatsApp
+              </button>
+
+              {/* Email */}
+              <button
+                data-testid="button-share-email"
+                onClick={handleShareEmail}
+                className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl font-semibold text-sm active:scale-95 transition-all border border-border"
+                style={{ background: "var(--muted)" }}
+              >
+                <Mail className="w-4.5 h-4.5" />
+                Email
+              </button>
+
+              {/* Native share (mobile) — only shown if supported */}
+              {"share" in navigator && (
+                <button
+                  data-testid="button-share-native"
+                  onClick={handleNativeShare}
+                  className="w-12 h-12 flex items-center justify-center rounded-xl border border-border active:scale-95 transition-all"
+                  style={{ background: "var(--muted)" }}
+                  title="More options"
+                >
+                  <Share2 className="w-4 h-4 text-muted-foreground" />
+                </button>
+              )}
+            </div>
           </motion.div>
         )}
 

@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { useLocation } from "wouter";
+import { useState, useEffect, useRef } from "react";
+import { useLocation, useSearch } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -31,10 +31,13 @@ type JoinMode = "choose" | "join" | "create";
 
 export default function JoinPage() {
   const [, setLocation] = useLocation();
-  const [mode, setMode] = useState<JoinMode>("choose");
+  const search = useSearch();
+  const prefilledCode = new URLSearchParams(search).get("code")?.toUpperCase() ?? "";
+  const [mode, setMode] = useState<JoinMode>(prefilledCode ? "join" : "choose");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const deviceId = getOrCreateDeviceId();
   const queryClient = useQueryClient();
+  const didPrefill = useRef(false);
 
   const { data: currentUser } = useGetMe(
     { deviceId },
@@ -44,19 +47,26 @@ export default function JoinPage() {
   const createGroup = useCreateGroup();
   const joinGroup = useJoinGroup();
 
-  useEffect(() => {
-    if (currentUser?.id) setStoredUserId(currentUser.id);
-  }, [currentUser]);
-
   const joinForm = useForm<z.infer<typeof joinSchema>>({
     resolver: zodResolver(joinSchema),
-    defaultValues: { name: currentUser?.name ?? "", inviteCode: "" },
+    defaultValues: { name: currentUser?.name ?? "", inviteCode: prefilledCode },
   });
 
   const createForm = useForm<z.infer<typeof createSchema>>({
     resolver: zodResolver(createSchema),
     defaultValues: { name: currentUser?.name ?? "", groupName: "" },
   });
+
+  useEffect(() => {
+    if (currentUser?.id) setStoredUserId(currentUser.id);
+  }, [currentUser]);
+
+  useEffect(() => {
+    if (prefilledCode && !didPrefill.current) {
+      didPrefill.current = true;
+      joinForm.setValue("inviteCode", prefilledCode);
+    }
+  }, [prefilledCode, joinForm]);
 
   const handleJoin = async (values: z.infer<typeof joinSchema>) => {
     if (!currentUser) return;
