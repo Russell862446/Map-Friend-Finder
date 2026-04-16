@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Settings, UserPlus, Navigation2, ChevronUp, ZoomIn, ZoomOut, Copy, Check, X, Mail, Share2 } from "lucide-react";
 import { useLocation } from "wouter";
 import { toast } from "sonner";
+import HeavenStrip from "@/components/HeavenStrip";
 import {
   useGetGroupLocations,
   getGetGroupLocationsQueryKey,
@@ -530,6 +531,15 @@ export default function MapPage() {
           Invite
         </button>
       </div>
+
+      {/* Heaven strip with memorial photos */}
+      {groupId && userId && (
+        <HeavenStrip
+          groupId={groupId}
+          userId={userId}
+          userName={currentUser?.name ?? "Someone"}
+        />
+      )}
 
       {/* Location sharing dot */}
       {locationSharing === "active" && (
