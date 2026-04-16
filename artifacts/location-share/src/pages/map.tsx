@@ -106,6 +106,7 @@ function InviteSheet({
 }) {
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [copiedMsg, setCopiedMsg] = useState(false);
 
   const getJoinUrl = () => {
     const base = import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -137,6 +138,16 @@ function InviteSheet({
     navigator.clipboard.writeText(getJoinUrl()).then(() => {
       setCopiedLink(true);
       setTimeout(() => setCopiedLink(false), 2000);
+    });
+  };
+
+  const getEmailMessage = () =>
+    `Hi!\n\nJoin my family location group "${group?.name ?? "my group"}".\n\nTap this link to join:\n${getJoinUrl()}\n\nOr open the app and enter invite code: ${group?.inviteCode ?? ""}\n\nSee you on the map!`;
+
+  const handleCopyMessage = () => {
+    navigator.clipboard.writeText(getEmailMessage()).then(() => {
+      setCopiedMsg(true);
+      setTimeout(() => setCopiedMsg(false), 2500);
     });
   };
 
@@ -231,10 +242,30 @@ function InviteSheet({
             </button>
           </div>
 
-          {/* Share via */}
-          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Send via</p>
+          {/* Email message — always works, copy & paste into any email */}
+          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Email invite message</p>
+          <div className="bg-gray-50 rounded-2xl border border-gray-100 mb-3 overflow-hidden">
+            <pre className="px-4 py-3 text-xs text-gray-600 whitespace-pre-wrap font-sans leading-relaxed">
+              {getEmailMessage()}
+            </pre>
+            <div className="border-t border-gray-100 px-3 py-2 flex justify-end">
+              <button
+                onClick={handleCopyMessage}
+                className="flex items-center gap-2 px-4 py-2 rounded-xl font-semibold text-sm transition-all active:scale-95"
+                style={{
+                  background: copiedMsg ? "#22c55e" : "#4F46E5",
+                  color: "#fff",
+                }}
+              >
+                {copiedMsg ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                {copiedMsg ? "Copied! Paste into email" : "Copy message"}
+              </button>
+            </div>
+          </div>
+
+          {/* Quick share */}
+          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Or send directly via</p>
           <div className="flex gap-3">
-            {/* WhatsApp */}
             <a
               href={getWhatsAppUrl()}
               target="_blank"
@@ -247,18 +278,14 @@ function InviteSheet({
               </svg>
               WhatsApp
             </a>
-
-            {/* Email */}
             <a
               href={getEmailUrl()}
               className="flex-1 flex flex-col items-center gap-2 py-4 rounded-2xl font-semibold text-sm no-underline active:scale-95 transition-all border-2 border-gray-100"
               style={{ background: "#f3f4f6", color: "#111827" }}
             >
               <Mail className="w-7 h-7 text-gray-600" />
-              Email
+              Email app
             </a>
-
-            {/* Native share — only on mobile */}
             {"share" in navigator && (
               <button
                 onClick={handleNativeShare}
@@ -270,10 +297,6 @@ function InviteSheet({
               </button>
             )}
           </div>
-
-          <p className="text-center text-xs text-gray-400 mt-4 leading-relaxed">
-            They tap the link, or enter the code in the app — that's it!
-          </p>
         </div>
       </motion.div>
     </motion.div>
