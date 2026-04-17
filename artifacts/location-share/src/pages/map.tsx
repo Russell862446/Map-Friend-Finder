@@ -5,7 +5,6 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Settings, UserPlus, Navigation2, ChevronUp, ZoomIn, ZoomOut, Copy, Check, X, Mail, Share2 } from "lucide-react";
 import { useLocation } from "wouter";
 import { toast } from "sonner";
-import HeavenStrip from "@/components/HeavenStrip";
 import {
   useGetGroupLocations,
   getGetGroupLocationsQueryKey,
@@ -105,9 +104,7 @@ function InviteSheet({
   group: { name: string; inviteCode: string } | undefined | null;
   onClose: () => void;
 }) {
-  const [copiedCode, setCopiedCode] = useState(false);
-  const [copiedLink, setCopiedLink] = useState(false);
-  const [copiedMsg, setCopiedMsg] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const getJoinUrl = () => {
     const base = import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -127,28 +124,11 @@ function InviteSheet({
     return `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   };
 
-  const handleCopyCode = () => {
+  const handleCopy = () => {
     if (!group?.inviteCode) return;
     navigator.clipboard.writeText(group.inviteCode).then(() => {
-      setCopiedCode(true);
-      setTimeout(() => setCopiedCode(false), 2000);
-    });
-  };
-
-  const handleCopyLink = () => {
-    navigator.clipboard.writeText(getJoinUrl()).then(() => {
-      setCopiedLink(true);
-      setTimeout(() => setCopiedLink(false), 2000);
-    });
-  };
-
-  const getEmailMessage = () =>
-    `Hi!\n\nJoin my family location group "${group?.name ?? "my group"}".\n\nTap this link to join:\n${getJoinUrl()}\n\nOr open the app and enter invite code: ${group?.inviteCode ?? ""}\n\nSee you on the map!`;
-
-  const handleCopyMessage = () => {
-    navigator.clipboard.writeText(getEmailMessage()).then(() => {
-      setCopiedMsg(true);
-      setTimeout(() => setCopiedMsg(false), 2500);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
     });
   };
 
@@ -177,13 +157,12 @@ function InviteSheet({
         animate={{ y: 0 }}
         exit={{ y: "100%" }}
         transition={{ type: "spring", stiffness: 300, damping: 30 }}
-        className="absolute bottom-0 left-0 right-0 rounded-t-3xl overflow-y-auto"
+        className="absolute bottom-0 left-0 right-0 rounded-t-3xl"
         style={{
           background: "rgba(255,255,255,0.97)",
           backdropFilter: "blur(20px)",
           WebkitBackdropFilter: "blur(20px)",
           paddingBottom: "env(safe-area-inset-bottom, 20px)",
-          maxHeight: "90vh",
         }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -192,12 +171,12 @@ function InviteSheet({
           <div className="w-10 h-1 bg-black/15 rounded-full" />
         </div>
 
-        <div className="px-5 pt-2 pb-6">
+        <div className="px-5 pt-2 pb-5">
           {/* Header */}
           <div className="flex items-center justify-between mb-5">
             <div>
               <h2 className="text-lg font-bold text-gray-900">Invite to {group?.name ?? "your group"}</h2>
-              <p className="text-sm text-gray-500 mt-0.5">Share your invite code or link</p>
+              <p className="text-sm text-gray-500 mt-0.5">Share your invite code with family &amp; friends</p>
             </div>
             <button
               onClick={onClose}
@@ -208,65 +187,27 @@ function InviteSheet({
           </div>
 
           {/* Invite code */}
-          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Invite code</p>
-          <div className="bg-gray-50 rounded-2xl px-5 py-4 flex items-center justify-between mb-3 border border-gray-100">
+          <div className="bg-gray-50 rounded-2xl px-5 py-4 flex items-center justify-between mb-5 border border-gray-100">
             <span className="text-3xl font-black tracking-[0.3em] text-gray-900">
               {group?.inviteCode ?? "------"}
             </span>
             <button
-              onClick={handleCopyCode}
+              onClick={handleCopy}
               className="flex items-center gap-1.5 px-3 py-2 rounded-xl font-semibold text-sm transition-all active:scale-95"
               style={{
-                background: copiedCode ? "#22c55e" : "rgba(79,70,229,0.12)",
-                color: copiedCode ? "#fff" : "#4F46E5",
+                background: copied ? "#22c55e" : "rgba(79,70,229,0.12)",
+                color: copied ? "#fff" : "#4F46E5",
               }}
             >
-              {copiedCode ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-              {copiedCode ? "Copied!" : "Copy"}
+              {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+              {copied ? "Copied!" : "Copy"}
             </button>
           </div>
 
-          {/* Join link — always copyable fallback */}
-          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Or copy join link</p>
-          <div className="bg-gray-50 rounded-2xl px-4 py-3 flex items-center gap-3 mb-5 border border-gray-100">
-            <span className="flex-1 text-xs text-gray-500 truncate font-mono">{getJoinUrl()}</span>
-            <button
-              onClick={handleCopyLink}
-              className="flex-shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl font-semibold text-sm transition-all active:scale-95"
-              style={{
-                background: copiedLink ? "#22c55e" : "rgba(79,70,229,0.12)",
-                color: copiedLink ? "#fff" : "#4F46E5",
-              }}
-            >
-              {copiedLink ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-              {copiedLink ? "Copied!" : "Copy"}
-            </button>
-          </div>
-
-          {/* Email message — always works, copy & paste into any email */}
-          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Email invite message</p>
-          <div className="bg-gray-50 rounded-2xl border border-gray-100 mb-3 overflow-hidden">
-            <pre className="px-4 py-3 text-xs text-gray-600 whitespace-pre-wrap font-sans leading-relaxed">
-              {getEmailMessage()}
-            </pre>
-            <div className="border-t border-gray-100 px-3 py-2 flex justify-end">
-              <button
-                onClick={handleCopyMessage}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl font-semibold text-sm transition-all active:scale-95"
-                style={{
-                  background: copiedMsg ? "#22c55e" : "#4F46E5",
-                  color: "#fff",
-                }}
-              >
-                {copiedMsg ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                {copiedMsg ? "Copied! Paste into email" : "Copy message"}
-              </button>
-            </div>
-          </div>
-
-          {/* Quick share */}
-          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Or send directly via</p>
+          {/* Share via */}
+          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Share via</p>
           <div className="flex gap-3">
+            {/* WhatsApp */}
             <a
               href={getWhatsAppUrl()}
               target="_blank"
@@ -279,14 +220,18 @@ function InviteSheet({
               </svg>
               WhatsApp
             </a>
+
+            {/* Email */}
             <a
               href={getEmailUrl()}
               className="flex-1 flex flex-col items-center gap-2 py-4 rounded-2xl font-semibold text-sm no-underline active:scale-95 transition-all border-2 border-gray-100"
               style={{ background: "#f3f4f6", color: "#111827" }}
             >
               <Mail className="w-7 h-7 text-gray-600" />
-              Email app
+              Email
             </a>
+
+            {/* Native share — only on mobile */}
             {"share" in navigator && (
               <button
                 onClick={handleNativeShare}
@@ -531,15 +476,6 @@ export default function MapPage() {
           Invite
         </button>
       </div>
-
-      {/* Heaven strip with memorial photos */}
-      {groupId && userId && (
-        <HeavenStrip
-          groupId={groupId}
-          userId={userId}
-          userName={currentUser?.name ?? "Someone"}
-        />
-      )}
 
       {/* Location sharing dot */}
       {locationSharing === "active" && (
