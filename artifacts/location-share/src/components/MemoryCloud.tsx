@@ -322,15 +322,18 @@ export default function MemoryCloud({ userId, groupId, userName }: Props) {
                   >
                     {photo.label}
                   </div>
-                  {/* Remove on long hold - shown as small x on hover */}
-                  <button
+                  {/* Remove — shown on hover */}
+                  <div
+                    role="button"
+                    tabIndex={0}
                     onClick={(e) => handleRemovePhoto(i, e)}
-                    className="absolute -top-1.5 -left-1.5 w-4 h-4 bg-gray-400 hover:bg-red-400 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity text-white"
+                    onKeyDown={(e) => e.key === "Enter" && handleRemovePhoto(i, e as unknown as React.MouseEvent)}
+                    className="absolute -top-1.5 -left-1.5 w-4 h-4 bg-gray-400 hover:bg-red-400 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity text-white cursor-pointer"
                     style={{ fontSize: "9px", lineHeight: 1, fontWeight: 700 }}
                     title="Remove"
                   >
                     ×
-                  </button>
+                  </div>
                 </motion.button>
               ) : (
                 <motion.button

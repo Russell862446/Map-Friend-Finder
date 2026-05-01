@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
-import { eq, and, desc } from "drizzle-orm";
-import { db, locationsTable, usersTable, groupMembersTable } from "@workspace/db";
+import { eq, and, desc, gte, lte } from "drizzle-orm";
+import { db, locationsTable, locationHistoryTable, usersTable, groupMembersTable } from "@workspace/db";
 import {
   UpdateLocationBody,
   UpdateLocationResponse,
@@ -48,6 +48,17 @@ router.post("/locations", async (req, res): Promise<void> => {
     location = inserted;
   }
 
+  // Always record to history
+  await db.insert(locationHistoryTable).values({
+    userId,
+    groupId,
+    latitude,
+    longitude,
+    country: country ?? null,
+    countryCode: countryCode ?? null,
+    city: city ?? null,
+  });
+
   res.json(UpdateLocationResponse.parse(location));
 });
 
@@ -68,7 +79,7 @@ router.get("/locations/:groupId", async (req, res): Promise<void> => {
     .where(eq(groupMembersTable.groupId, params.data.groupId));
 
   const now = new Date();
-  const ONLINE_THRESHOLD_MS = 5 * 60 * 1000;
+  const ONLINE_THRESHOLD_MS = 15 * 60 * 1000; // 15 min (allows for 10-min interval + buffer)
 
   const result = await Promise.all(members.map(async (member) => {
     const [loc] = await db.select()
@@ -99,6 +110,42 @@ router.get("/locations/:groupId", async (req, res): Promise<void> => {
   }));
 
   res.json(GetGroupLocationsResponse.parse(result));
+});
+
+// Day history for a specific member: GET /api/locations/history/:groupId/:userId?date=YYYY-MM-DD
+router.get("/locations/history/:groupId/:userId", async (req, res): Promise<void> => {
+  const groupId = parseInt(req.params.groupId, 10);
+  const userId = parseInt(req.params.userId, 10);
+  if (isNaN(groupId) || isNaN(userId)) {
+    res.status(400).json({ error: "Invalid groupId or userId" });
+    return;
+  }
+
+  const dateStr = (req.query.date as string) || new Date().toISOString().split("T")[0];
+  const dayStart = new Date(`${dateStr}T00:00:00.000Z`);
+  const dayEnd = new Date(`${dateStr}T23:59:59.999Z`);
+
+  const points = await db.select({
+    id: locationHistoryTable.id,
+    latitude: locationHistoryTable.latitude,
+    longitude: locationHistoryTable.longitude,
+    city: locationHistoryTable.city,
+    country: locationHistoryTable.country,
+    recordedAt: locationHistoryTable.recordedAt,
+  })
+    .from(locationHistoryTable)
+    .where(and(
+      eq(locationHistoryTable.userId, userId),
+      eq(locationHistoryTable.groupId, groupId),
+      gte(locationHistoryTable.recordedAt, dayStart),
+      lte(locationHistoryTable.recordedAt, dayEnd)
+    ))
+    .orderBy(locationHistoryTable.recordedAt);
+
+  res.json(points.map(p => ({
+    ...p,
+    recordedAt: p.recordedAt.toISOString(),
+  })));
 });
 
 export default router;

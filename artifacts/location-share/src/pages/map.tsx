@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
+import { MapContainer, TileLayer, Marker, Popup, Polyline, CircleMarker, useMap } from "react-leaflet";
 import L from "leaflet";
 import { motion, AnimatePresence } from "framer-motion";
-import { Settings, UserPlus, Navigation2, ChevronUp, ZoomIn, ZoomOut } from "lucide-react";
+import { Settings, UserPlus, Navigation2, ChevronUp, ZoomIn, ZoomOut, MapPin, X } from "lucide-react";
 import { useLocation } from "wouter";
 import { toast } from "sonner";
 import {
@@ -114,6 +114,13 @@ export default function MapPage() {
   const seenWaveIdsRef = useRef<Set<number>>(new Set());
   const updateLocationMutation = useUpdateLocation();
 
+  type HistoryPoint = { id: number; latitude: number; longitude: number; city: string | null; recordedAt: string };
+  const [trailUserId, setTrailUserId] = useState<number | null>(null);
+  const [trailPoints, setTrailPoints] = useState<HistoryPoint[]>([]);
+  const [trailLoading, setTrailLoading] = useState(false);
+  const [trailUserName, setTrailUserName] = useState("");
+  const [trailColor, setTrailColor] = useState("#4F46E5");
+
   const { data: currentUser } = useGetMe(
     { deviceId },
     { query: { queryKey: getGetMeQueryKey({ deviceId }) } }
@@ -161,7 +168,7 @@ export default function MapPage() {
       );
     };
     sendLocation();
-    const interval = setInterval(sendLocation, 30000);
+    const interval = setInterval(sendLocation, 10 * 60 * 1000); // every 10 minutes
     return () => clearInterval(interval);
   }, [groupId, userId, queryClient]);
 
@@ -228,6 +235,31 @@ export default function MapPage() {
     }
   };
 
+  const loadTrail = async (member: { userId: number; name: string; avatarColor: string }) => {
+    if (!groupId) return;
+    if (trailUserId === member.userId) {
+      setTrailUserId(null);
+      setTrailPoints([]);
+      return;
+    }
+    setTrailLoading(true);
+    setTrailUserId(member.userId);
+    setTrailUserName(member.name);
+    setTrailColor(member.avatarColor);
+    try {
+      const today = new Date().toISOString().split("T")[0];
+      const res = await fetch(`/api/locations/history/${groupId}/${member.userId}?date=${today}`);
+      if (res.ok) {
+        const data = await res.json();
+        setTrailPoints(data);
+      }
+    } catch {
+      // silent
+    } finally {
+      setTrailLoading(false);
+    }
+  };
+
   if (!groupId) {
     return (
       <div className="h-screen w-full flex flex-col items-center justify-center bg-background px-8 gap-6">
@@ -269,6 +301,33 @@ export default function MapPage() {
         />
         <FitBounds locations={validLocations} />
         <ZoomButtons />
+
+        {/* Day trail polyline */}
+        {trailPoints.length > 1 && (
+          <Polyline
+            positions={trailPoints.map(p => [p.latitude, p.longitude])}
+            pathOptions={{ color: trailColor, weight: 3, opacity: 0.75, dashArray: "6 4" }}
+          />
+        )}
+        {trailPoints.map((p, i) => (
+          <CircleMarker
+            key={p.id}
+            center={[p.latitude, p.longitude]}
+            radius={i === trailPoints.length - 1 ? 7 : 4}
+            pathOptions={{
+              color: trailColor,
+              fillColor: i === trailPoints.length - 1 ? trailColor : "#fff",
+              fillOpacity: 1,
+              weight: 2,
+            }}
+          >
+            <Popup>
+              <div className="text-xs font-semibold">{p.city ?? "Unknown location"}</div>
+              <div className="text-xs text-gray-500">{new Date(p.recordedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</div>
+            </Popup>
+          </CircleMarker>
+        ))}
+
         {(memberLocations ?? []).map((member) => {
           if (member.latitude == null || member.longitude == null) return null;
           const initials = member.name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
@@ -312,6 +371,39 @@ export default function MapPage() {
           <Settings className="w-5 h-5 text-gray-700" />
         </button>
       </div>
+
+      {/* Trail active banner */}
+      <AnimatePresence>
+        {trailUserId && (
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            className="absolute top-20 left-1/2 -translate-x-1/2 z-[1000]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              className="flex items-center gap-2 px-3 py-2 rounded-2xl text-xs font-semibold"
+              style={{
+                background: "rgba(255,255,255,0.92)",
+                backdropFilter: "blur(14px)",
+                boxShadow: "0 4px 16px rgba(0,0,0,0.12)",
+                border: `1.5px solid ${trailColor}55`,
+                color: trailColor,
+              }}
+            >
+              <div className="w-2 h-2 rounded-full" style={{ backgroundColor: trailColor }} />
+              {trailLoading ? "Loading trail…" : `${trailUserName}'s trail today · ${trailPoints.length} stops`}
+              <button
+                onClick={() => { setTrailUserId(null); setTrailPoints([]); }}
+                className="ml-1 opacity-60 hover:opacity-100"
+              >
+                <X className="w-3.5 h-3.5" style={{ color: trailColor }} />
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Location sharing status */}
       {locationSharing !== "idle" && (
@@ -431,32 +523,34 @@ export default function MapPage() {
                         </div>
                       </div>
 
-                      {/* Say Hi button */}
+                      {/* Buttons */}
                       {!isMe ? (
-                        <button
-                          data-testid={`button-wave-${member.userId}`}
-                          onClick={() => sendWave(member.userId, member.name)}
-                          disabled={isSendingWave}
-                          className="flex-shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all active:scale-90 disabled:opacity-60"
-                          style={{
-                            background: isSendingWave
-                              ? "rgba(79,70,229,0.18)"
-                              : "rgba(79,70,229,0.10)",
-                            color: "#4F46E5",
-                          }}
-                        >
-                          <span
+                        <div className="flex flex-col gap-1.5 flex-shrink-0">
+                          <button
+                            data-testid={`button-wave-${member.userId}`}
+                            onClick={() => sendWave(member.userId, member.name)}
+                            disabled={isSendingWave}
+                            className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all active:scale-90 disabled:opacity-60"
                             style={{
-                              display: "inline-block",
-                              transform: isSendingWave ? "rotate(-20deg)" : "none",
-                              transition: "transform 0.3s ease",
-                              fontSize: "14px",
+                              background: isSendingWave ? "rgba(79,70,229,0.18)" : "rgba(79,70,229,0.10)",
+                              color: "#4F46E5",
                             }}
                           >
-                            👋
-                          </span>
-                          {isSendingWave ? "Sent!" : "Say Hi"}
-                        </button>
+                            <span style={{ display: "inline-block", transform: isSendingWave ? "rotate(-20deg)" : "none", transition: "transform 0.3s ease", fontSize: "12px" }}>👋</span>
+                            {isSendingWave ? "Sent!" : "Say Hi"}
+                          </button>
+                          <button
+                            onClick={() => loadTrail(member)}
+                            className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all active:scale-90"
+                            style={{
+                              background: trailUserId === member.userId ? `${member.avatarColor}22` : "rgba(0,0,0,0.06)",
+                              color: trailUserId === member.userId ? member.avatarColor : "#6b7280",
+                            }}
+                          >
+                            <MapPin className="w-3 h-3" />
+                            {trailLoading && trailUserId === member.userId ? "…" : trailUserId === member.userId ? "Hide" : "Trail"}
+                          </button>
+                        </div>
                       ) : (
                         member.latitude != null ? (
                           <Navigation2
