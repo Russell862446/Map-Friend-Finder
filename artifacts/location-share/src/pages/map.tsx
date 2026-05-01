@@ -382,113 +382,102 @@ export default function MapPage() {
                 </button>
               </div>
 
-              {/* Member list */}
-              {isLoading ? (
-                <div className="space-y-3">
-                  {[1, 2, 3].map((i) => (
-                    <div key={i} className="flex items-center gap-3">
-                      <div className="w-11 h-11 rounded-2xl bg-black/5 animate-pulse" />
-                      <div className="flex-1 space-y-1.5">
-                        <div className="h-3.5 w-24 bg-black/5 rounded-full animate-pulse" />
-                        <div className="h-3 w-16 bg-black/5 rounded-full animate-pulse" />
+              {/* Member list — real members only */}
+              <div className="space-y-2.5 max-h-[220px] overflow-y-auto">
+                {(memberLocations ?? []).map((member) => {
+                  const flag = countryCodeToFlag(member.countryCode);
+                  const initials = member.name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+                  const isMe = member.userId === userId;
+                  const isSendingWave = wavingTo === member.userId;
+
+                  return (
+                    <div
+                      key={member.userId}
+                      data-testid={`member-item-${member.userId}`}
+                      className="flex items-center gap-3"
+                    >
+                      {/* Avatar */}
+                      <div className="relative flex-shrink-0">
+                        <div
+                          className="w-11 h-11 rounded-2xl flex items-center justify-center text-white font-bold text-sm"
+                          style={{ backgroundColor: member.avatarColor }}
+                        >
+                          {initials}
+                        </div>
+                        <div
+                          className={`absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-white ${member.isOnline ? "bg-green-400" : "bg-gray-300"}`}
+                        />
                       </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="space-y-2.5 max-h-[220px] overflow-y-auto">
-                  {(memberLocations ?? []).map((member) => {
-                    const flag = countryCodeToFlag(member.countryCode);
-                    const initials = member.name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
-                    const isMe = member.userId === userId;
-                    const isSendingWave = wavingTo === member.userId;
 
-                    return (
-                      <div
-                        key={member.userId}
-                        data-testid={`member-item-${member.userId}`}
-                        className="flex items-center gap-3"
-                      >
-                        {/* Avatar */}
-                        <div className="relative flex-shrink-0">
-                          <div
-                            className="w-11 h-11 rounded-2xl flex items-center justify-center text-white font-bold text-sm"
-                            style={{ backgroundColor: member.avatarColor }}
-                          >
-                            {initials}
-                          </div>
-                          <div
-                            className={`absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-white ${member.isOnline ? "bg-green-400" : "bg-gray-300"}`}
-                          />
-                        </div>
-
-                        {/* Name + location */}
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-1.5">
-                            <span className="text-sm font-semibold text-gray-900 truncate">
-                              {member.name}
+                      {/* Name + location */}
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-sm font-semibold text-gray-900 truncate">
+                            {member.name}
+                          </span>
+                          {isMe && (
+                            <span className="text-[10px] font-medium text-primary bg-primary/10 px-1.5 py-0.5 rounded-full flex-shrink-0">
+                              you
                             </span>
-                            {isMe && (
-                              <span className="text-[10px] font-medium text-primary bg-primary/10 px-1.5 py-0.5 rounded-full flex-shrink-0">
-                                you
-                              </span>
-                            )}
-                          </div>
-                          <div className="flex items-center gap-1 mt-0.5">
-                            {flag && <span className="text-sm leading-none">{flag}</span>}
-                            <span className="text-xs text-gray-500 truncate">
-                              {member.city
-                                ? `${member.city}${member.country ? `, ${member.country}` : ""}`
-                                : member.country ?? (member.isOnline ? "Location unknown" : "Offline")}
-                            </span>
-                          </div>
+                          )}
                         </div>
+                        <div className="flex items-center gap-1 mt-0.5">
+                          {flag && <span className="text-sm leading-none">{flag}</span>}
+                          <span className="text-xs text-gray-500 truncate">
+                            {member.city
+                              ? `${member.city}${member.country ? `, ${member.country}` : ""}`
+                              : member.country ?? (member.isOnline ? "Location unknown" : "Offline")}
+                          </span>
+                        </div>
+                      </div>
 
-                        {/* Wave button / nav icon */}
-                        {!isMe ? (
-                          <button
-                            data-testid={`button-wave-${member.userId}`}
-                            onClick={() => sendWave(member.userId, member.name)}
-                            disabled={isSendingWave}
-                            className="flex-shrink-0 w-9 h-9 rounded-xl flex items-center justify-center transition-all active:scale-90"
+                      {/* Say Hi button */}
+                      {!isMe ? (
+                        <button
+                          data-testid={`button-wave-${member.userId}`}
+                          onClick={() => sendWave(member.userId, member.name)}
+                          disabled={isSendingWave}
+                          className="flex-shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all active:scale-90 disabled:opacity-60"
+                          style={{
+                            background: isSendingWave
+                              ? "rgba(79,70,229,0.18)"
+                              : "rgba(79,70,229,0.10)",
+                            color: "#4F46E5",
+                          }}
+                        >
+                          <span
                             style={{
-                              background: isSendingWave ? "rgba(79,70,229,0.15)" : "rgba(0,0,0,0.05)",
+                              display: "inline-block",
+                              transform: isSendingWave ? "rotate(-20deg)" : "none",
+                              transition: "transform 0.3s ease",
+                              fontSize: "14px",
                             }}
-                            title={`Say hi to ${member.name}`}
                           >
-                            <span
-                              className="text-lg leading-none"
-                              style={{
-                                display: "inline-block",
-                                transform: isSendingWave ? "rotate(-20deg)" : "none",
-                                transition: "transform 0.3s ease",
-                              }}
-                            >
-                              👋
-                            </span>
-                          </button>
+                            👋
+                          </span>
+                          {isSendingWave ? "Sent!" : "Say Hi"}
+                        </button>
+                      ) : (
+                        member.latitude != null ? (
+                          <Navigation2
+                            className="flex-shrink-0 w-4 h-4 text-primary"
+                            style={{ fill: "rgba(79,70,229,0.15)" }}
+                          />
                         ) : (
-                          member.latitude != null ? (
-                            <Navigation2
-                              className="flex-shrink-0 w-4 h-4 text-primary"
-                              style={{ fill: "rgba(79,70,229,0.15)" }}
-                            />
-                          ) : (
-                            <div className="w-4 h-4 flex-shrink-0" />
-                          )
-                        )}
-                      </div>
-                    );
-                  })}
-
-                  {(memberLocations ?? []).length === 0 && (
-                    <div className="text-center py-4">
-                      <p className="text-sm text-gray-500">No one here yet</p>
-                      <p className="text-xs text-gray-400 mt-1">Share the invite code from Settings</p>
+                          <div className="w-4 h-4 flex-shrink-0" />
+                        )
+                      )}
                     </div>
-                  )}
-                </div>
-              )}
+                  );
+                })}
+
+                {(memberLocations ?? []).length === 0 && (
+                  <div className="text-center py-4">
+                    <p className="text-sm text-gray-500">No one here yet</p>
+                    <p className="text-xs text-gray-400 mt-1">Share the invite code from Settings</p>
+                  </div>
+                )}
+              </div>
             </div>
           </motion.div>
         )}
