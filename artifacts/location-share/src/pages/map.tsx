@@ -14,6 +14,7 @@ import {
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { countryCodeToFlag, getOrCreateDeviceId, getStoredGroupId, getStoredUserId } from "@/lib/utils";
+import MemoryCloud from "@/components/MemoryCloud";
 
 function createMemberIcon(color: string, initials: string) {
   return L.divIcon({
@@ -492,6 +493,13 @@ export default function MapPage() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* Memory Cloud */}
+      <MemoryCloud
+        userId={userId}
+        groupId={groupId}
+        userName={currentUser?.name ?? ""}
+      />
 
       {/* Reveal pill when panel is hidden */}
       <AnimatePresence>
