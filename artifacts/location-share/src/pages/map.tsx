@@ -110,6 +110,7 @@ export default function MapPage() {
   const [showPanel, setShowPanel] = useState(true);
   const panelTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [locationSharing, setLocationSharing] = useState<"idle" | "active" | "denied">("idle");
+  const [permissionStatus, setPermissionStatus] = useState<"checking" | "prompt" | "granted" | "denied">("checking");
   const [wavingTo, setWavingTo] = useState<number | null>(null);
   const seenWaveIdsRef = useRef<Set<number>>(new Set());
   const updateLocationMutation = useUpdateLocation();
@@ -152,9 +153,38 @@ export default function MapPage() {
     return () => { if (panelTimerRef.current) clearTimeout(panelTimerRef.current); };
   }, [resetPanelTimer]);
 
-  // Location sharing
+  // Check geolocation permission status on mount
   useEffect(() => {
-    if (!groupId || !userId) return;
+    if (!groupId) return;
+    if (!navigator.geolocation) {
+      setPermissionStatus("denied");
+      return;
+    }
+    if (navigator.permissions) {
+      navigator.permissions.query({ name: "geolocation" }).then((result) => {
+        setPermissionStatus(result.state as "prompt" | "granted" | "denied");
+        result.onchange = () => {
+          setPermissionStatus(result.state as "prompt" | "granted" | "denied");
+        };
+      }).catch(() => {
+        setPermissionStatus("prompt");
+      });
+    } else {
+      setPermissionStatus("prompt");
+    }
+  }, [groupId]);
+
+  const requestLocationPermission = () => {
+    navigator.geolocation.getCurrentPosition(
+      () => setPermissionStatus("granted"),
+      () => setPermissionStatus("denied"),
+      { timeout: 10000 }
+    );
+  };
+
+  // Location sharing (only when permission granted)
+  useEffect(() => {
+    if (!groupId || !userId || permissionStatus !== "granted") return;
     const sendLocation = () => {
       navigator.geolocation.getCurrentPosition(
         (pos) => {
@@ -170,7 +200,7 @@ export default function MapPage() {
     sendLocation();
     const interval = setInterval(sendLocation, 10 * 60 * 1000); // every 10 minutes
     return () => clearInterval(interval);
-  }, [groupId, userId, queryClient]);
+  }, [groupId, userId, permissionStatus, queryClient]);
 
   // Poll for incoming waves
   useEffect(() => {
@@ -276,6 +306,152 @@ export default function MapPage() {
           className="w-full max-w-xs px-6 py-4 bg-primary text-primary-foreground rounded-2xl font-semibold text-base hover:opacity-90 active:scale-95 transition-all"
         >
           Get started
+        </button>
+      </div>
+    );
+  }
+
+  // Permission prompt screen
+  if (permissionStatus === "prompt" || permissionStatus === "checking") {
+    return (
+      <div className="h-screen w-full flex flex-col bg-background">
+        {/* Top gradient */}
+        <div className="flex-1 flex flex-col items-center justify-center px-8 gap-0">
+          <motion.div
+            initial={{ scale: 0.8, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ duration: 0.5, type: "spring" }}
+            className="mb-8"
+          >
+            <div
+              className="w-28 h-28 rounded-3xl flex items-center justify-center"
+              style={{
+                background: "linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%)",
+                boxShadow: "0 20px 60px rgba(79,70,229,0.35)",
+              }}
+            >
+              <svg viewBox="0 0 24 24" className="w-14 h-14 fill-white" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
+              </svg>
+            </div>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2 }}
+            className="text-center mb-8"
+          >
+            <h1 className="text-2xl font-bold text-foreground mb-3">Allow Location Access</h1>
+            <p className="text-muted-foreground leading-relaxed">
+              Family Location needs access to your GPS so your family can see where you are on the map.
+            </p>
+          </motion.div>
+
+          {/* Reasons list */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.35 }}
+            className="w-full max-w-xs space-y-3 mb-10"
+          >
+            {[
+              { icon: "📍", title: "Share your location", desc: "Family sees where you are" },
+              { icon: "🔒", title: "Private & secure", desc: "Only visible to your group" },
+              { icon: "🔋", title: "Battery friendly", desc: "Updates every 10 minutes" },
+            ].map((item) => (
+              <div
+                key={item.title}
+                className="flex items-center gap-4 p-4 rounded-2xl"
+                style={{ background: "rgba(79,70,229,0.06)", border: "1px solid rgba(79,70,229,0.08)" }}
+              >
+                <span className="text-2xl">{item.icon}</span>
+                <div>
+                  <p className="text-sm font-semibold text-foreground">{item.title}</p>
+                  <p className="text-xs text-muted-foreground">{item.desc}</p>
+                </div>
+              </div>
+            ))}
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.5 }}
+            className="w-full max-w-xs space-y-3"
+          >
+            <button
+              data-testid="button-allow-location"
+              onClick={requestLocationPermission}
+              className="w-full py-4 rounded-2xl font-bold text-white text-base active:scale-95 transition-all"
+              style={{
+                background: "linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%)",
+                boxShadow: "0 8px 24px rgba(79,70,229,0.4)",
+              }}
+            >
+              Allow Location Access
+            </button>
+            <button
+              onClick={() => setLocation("/settings")}
+              className="w-full py-3 text-sm text-muted-foreground font-medium"
+            >
+              Not now
+            </button>
+          </motion.div>
+        </div>
+
+        <p className="text-center text-xs text-muted-foreground pb-8 px-8">
+          Your location is only shared with people in your group and updated every 10 minutes.
+        </p>
+      </div>
+    );
+  }
+
+  // Permission denied screen
+  if (permissionStatus === "denied") {
+    return (
+      <div className="h-screen w-full flex flex-col items-center justify-center bg-background px-8 gap-6">
+        <div
+          className="w-24 h-24 rounded-3xl flex items-center justify-center"
+          style={{ background: "rgba(239,68,68,0.1)" }}
+        >
+          <svg viewBox="0 0 24 24" className="w-12 h-12" xmlns="http://www.w3.org/2000/svg">
+            <path fill="#ef4444" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z" opacity="0.4"/>
+            <line x1="2" y1="2" x2="22" y2="22" stroke="#ef4444" strokeWidth="2.5" strokeLinecap="round"/>
+          </svg>
+        </div>
+
+        <div className="text-center">
+          <h2 className="text-xl font-bold text-foreground mb-2">Location Access Blocked</h2>
+          <p className="text-muted-foreground text-sm leading-relaxed">
+            You've blocked location access. To use Family Location, please enable it in your browser settings.
+          </p>
+        </div>
+
+        {/* Browser instructions */}
+        <div
+          className="w-full max-w-xs rounded-2xl p-5 space-y-3"
+          style={{ background: "rgba(0,0,0,0.04)", border: "1px solid rgba(0,0,0,0.06)" }}
+        >
+          <p className="text-xs font-bold text-foreground uppercase tracking-wide">How to enable</p>
+          <div className="space-y-2 text-sm text-muted-foreground">
+            <p>🔒 Tap the <strong>lock icon</strong> in your browser's address bar</p>
+            <p>📍 Find <strong>Location</strong> and set it to <strong>Allow</strong></p>
+            <p>🔄 Then reload this page</p>
+          </div>
+        </div>
+
+        <button
+          onClick={() => window.location.reload()}
+          className="w-full max-w-xs py-4 bg-primary text-primary-foreground rounded-2xl font-bold text-base active:scale-95 transition-all"
+        >
+          I've enabled it — Reload
+        </button>
+        <button
+          onClick={() => setLocation("/settings")}
+          className="text-sm text-muted-foreground"
+        >
+          Go to settings
         </button>
       </div>
     );
