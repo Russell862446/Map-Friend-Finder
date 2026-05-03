@@ -218,142 +218,162 @@ export default function MemoryCloud({ userId, groupId, userName }: Props) {
       {/* Cloud panel */}
       <div
         className="absolute z-[1000]"
-        style={{ right: "8px", top: "180px" }}
+        style={{ right: "4px", top: "168px" }}
         onClick={(e) => e.stopPropagation()}
       >
         <motion.div
-          animate={{ y: [0, -4, 0] }}
-          transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-          style={{
-            background: "linear-gradient(180deg, rgba(255,255,255,0.97) 0%, rgba(219,234,254,0.92) 60%, rgba(191,219,254,0.88) 100%)",
-            borderRadius: "36px 28px 36px 36px",
-            boxShadow: [
-              "0 4px 24px rgba(147,197,253,0.45)",
-              "0 12px 40px rgba(96,165,250,0.20)",
-              "inset 0 1px 0 rgba(255,255,255,0.95)",
-              "inset 0 -1px 0 rgba(147,197,253,0.30)",
-            ].join(", "),
-            border: "1px solid rgba(255,255,255,0.85)",
-            padding: "12px 8px",
-            width: "68px",
-            display: "flex",
-            flexDirection: "column",
-            gap: "10px",
-            alignItems: "center",
-          }}
+          animate={{ y: [0, -5, 0] }}
+          transition={{ duration: 4.5, repeat: Infinity, ease: "easeInOut" }}
+          style={{ position: "relative", width: 96, height: 334 }}
         >
-          {/* Cloud bumps decoration */}
+          {/* Fluffy cloud SVG shape — overlapping circles that merge */}
+          <svg
+            viewBox="0 0 96 334"
+            width="96"
+            height="334"
+            style={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              filter: [
+                "drop-shadow(0 8px 22px rgba(147,197,253,0.52))",
+                "drop-shadow(0 2px 6px rgba(147,197,253,0.28))",
+                "drop-shadow(0 -2px 8px rgba(255,255,255,0.6))",
+              ].join(" "),
+              overflow: "visible",
+            }}
+          >
+            <defs>
+              <linearGradient id="cloudGrad" gradientUnits="userSpaceOnUse" x1="48" y1="0" x2="48" y2="334">
+                <stop offset="0%" stopColor="#ffffff" />
+                <stop offset="55%" stopColor="#eef6ff" />
+                <stop offset="100%" stopColor="#dbeafe" />
+              </linearGradient>
+            </defs>
+
+            {/* Main pill body */}
+            <rect x="12" y="44" width="72" height="282" rx="30" fill="url(#cloudGrad)" />
+
+            {/* Top bumps — 3 overlapping circles for fluffy cumulus top */}
+            <circle cx="24" cy="52" r="22" fill="url(#cloudGrad)" />
+            <circle cx="48" cy="30" r="28" fill="url(#cloudGrad)" />
+            <circle cx="73" cy="56" r="18" fill="url(#cloudGrad)" />
+
+            {/* Left side puffs */}
+            <circle cx="5"  cy="118" r="14" fill="url(#cloudGrad)" />
+            <circle cx="4"  cy="182" r="12" fill="url(#cloudGrad)" />
+            <circle cx="6"  cy="244" r="11" fill="url(#cloudGrad)" />
+
+            {/* Right side puffs */}
+            <circle cx="91" cy="138" r="13" fill="url(#cloudGrad)" />
+            <circle cx="92" cy="204" r="11" fill="url(#cloudGrad)" />
+            <circle cx="90" cy="268" r="10" fill="url(#cloudGrad)" />
+
+            {/* Subtle inner highlight at top for 3-D depth */}
+            <ellipse cx="48" cy="50" rx="26" ry="10" fill="rgba(255,255,255,0.55)" />
+          </svg>
+
+          {/* Content layer — sits over the cloud shape */}
           <div
             style={{
               position: "absolute",
-              top: "-8px",
-              right: "6px",
-              width: "28px",
-              height: "16px",
-              background: "rgba(255,255,255,0.92)",
-              borderRadius: "50% 50% 0 0",
-              boxShadow: "0 -2px 8px rgba(147,197,253,0.3)",
+              top: 44,
+              left: 12,
+              width: 72,
+              height: 282,
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 10,
+              padding: "10px 8px",
             }}
-          />
-          <div
-            style={{
-              position: "absolute",
-              top: "-5px",
-              right: "22px",
-              width: "20px",
-              height: "12px",
-              background: "rgba(255,255,255,0.88)",
-              borderRadius: "50% 50% 0 0",
-              boxShadow: "0 -2px 6px rgba(147,197,253,0.25)",
-            }}
-          />
+          >
+            {/* Heart icon at top */}
+            <Heart className="w-3.5 h-3.5 text-pink-400 fill-pink-300" style={{ flexShrink: 0 }} />
 
-          {/* Heart icon at top */}
-          <div className="flex items-center justify-center mb-0.5">
-            <Heart className="w-3.5 h-3.5 text-pink-400 fill-pink-300" />
-          </div>
-
-          {/* 4 photo slots */}
-          {photos.map((photo, i) => (
-            <div key={i} className="relative group">
-              {photo ? (
-                <motion.button
-                  whileTap={{ scale: 0.9 }}
-                  onClick={() => handleSlotClick(i)}
-                  disabled={thinkingOf === i}
-                  className="relative block"
-                  title={`Thinking of ${photo.label}`}
-                >
-                  <img
-                    src={photo.dataUrl}
-                    alt={photo.label}
-                    className="w-12 h-12 rounded-2xl object-cover"
-                    style={{
-                      boxShadow: thinkingOf === i
-                        ? "0 0 0 3px rgba(236,72,153,0.6), 0 4px 12px rgba(0,0,0,0.15)"
-                        : "0 2px 8px rgba(0,0,0,0.18)",
-                      transition: "box-shadow 0.3s",
-                    }}
-                  />
-                  {thinkingOf === i && (
-                    <motion.div
-                      initial={{ scale: 0 }}
-                      animate={{ scale: [1, 1.3, 1] }}
-                      transition={{ duration: 0.6, repeat: Infinity }}
-                      className="absolute -top-1 -right-1 w-4 h-4 bg-pink-500 rounded-full flex items-center justify-center"
-                      style={{ boxShadow: "0 0 8px rgba(236,72,153,0.6)" }}
+            {/* 4 photo slots */}
+            {photos.map((photo, i) => (
+              <div key={i} className="relative group" style={{ flexShrink: 0 }}>
+                {photo ? (
+                  <motion.button
+                    whileTap={{ scale: 0.9 }}
+                    onClick={() => handleSlotClick(i)}
+                    disabled={thinkingOf === i}
+                    className="relative block"
+                    title={`Thinking of ${photo.label}`}
+                  >
+                    <img
+                      src={photo.dataUrl}
+                      alt={photo.label}
+                      className="w-11 h-11 rounded-2xl object-cover"
+                      style={{
+                        boxShadow: thinkingOf === i
+                          ? "0 0 0 3px rgba(236,72,153,0.6), 0 4px 12px rgba(0,0,0,0.15)"
+                          : "0 2px 8px rgba(0,0,0,0.18)",
+                        transition: "box-shadow 0.3s",
+                      }}
+                    />
+                    {thinkingOf === i && (
+                      <motion.div
+                        initial={{ scale: 0 }}
+                        animate={{ scale: [1, 1.3, 1] }}
+                        transition={{ duration: 0.6, repeat: Infinity }}
+                        className="absolute -top-1 -right-1 w-4 h-4 bg-pink-500 rounded-full flex items-center justify-center"
+                        style={{ boxShadow: "0 0 8px rgba(236,72,153,0.6)" }}
+                      >
+                        <Heart className="w-2.5 h-2.5 text-white fill-white" />
+                      </motion.div>
+                    )}
+                    {/* Label tooltip */}
+                    <div
+                      className="absolute right-full mr-2 top-1/2 -translate-y-1/2 whitespace-nowrap pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity"
+                      style={{
+                        background: "rgba(255,255,255,0.95)",
+                        borderRadius: "10px",
+                        padding: "4px 10px",
+                        fontSize: "12px",
+                        fontWeight: 600,
+                        color: "#374151",
+                        boxShadow: "0 4px 16px rgba(0,0,0,0.12)",
+                        border: "1px solid rgba(0,0,0,0.06)",
+                      }}
                     >
-                      <Heart className="w-2.5 h-2.5 text-white fill-white" />
-                    </motion.div>
-                  )}
-                  {/* Label tooltip */}
-                  <div
-                    className="absolute right-full mr-2 top-1/2 -translate-y-1/2 whitespace-nowrap pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity"
+                      {photo.label}
+                    </div>
+                    {/* Remove — shown on hover */}
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      onClick={(e) => handleRemovePhoto(i, e)}
+                      onKeyDown={(e) => e.key === "Enter" && handleRemovePhoto(i, e as unknown as React.MouseEvent)}
+                      className="absolute -top-1.5 -left-1.5 w-4 h-4 bg-gray-400 hover:bg-red-400 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity text-white cursor-pointer"
+                      style={{ fontSize: "9px", lineHeight: 1, fontWeight: 700 }}
+                      title="Remove"
+                    >
+                      ×
+                    </div>
+                  </motion.button>
+                ) : (
+                  <motion.button
+                    whileTap={{ scale: 0.9 }}
+                    onClick={() => handleSlotClick(i)}
+                    className="w-11 h-11 rounded-2xl flex items-center justify-center transition-colors"
+                    title="Add a memory photo"
                     style={{
-                      background: "rgba(255,255,255,0.95)",
-                      borderRadius: "10px",
-                      padding: "4px 10px",
-                      fontSize: "12px",
-                      fontWeight: 600,
-                      color: "#374151",
-                      boxShadow: "0 4px 16px rgba(0,0,0,0.12)",
-                      border: "1px solid rgba(0,0,0,0.06)",
+                      background: "rgba(219,234,254,0.6)",
+                      border: "1.5px dashed rgba(147,197,253,0.7)",
                     }}
                   >
-                    {photo.label}
-                  </div>
-                  {/* Remove — shown on hover */}
-                  <div
-                    role="button"
-                    tabIndex={0}
-                    onClick={(e) => handleRemovePhoto(i, e)}
-                    onKeyDown={(e) => e.key === "Enter" && handleRemovePhoto(i, e as unknown as React.MouseEvent)}
-                    className="absolute -top-1.5 -left-1.5 w-4 h-4 bg-gray-400 hover:bg-red-400 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity text-white cursor-pointer"
-                    style={{ fontSize: "9px", lineHeight: 1, fontWeight: 700 }}
-                    title="Remove"
-                  >
-                    ×
-                  </div>
-                </motion.button>
-              ) : (
-                <motion.button
-                  whileTap={{ scale: 0.9 }}
-                  onClick={() => handleSlotClick(i)}
-                  className="w-12 h-12 rounded-2xl flex items-center justify-center transition-colors"
-                  title="Add a memory photo"
-                  style={{
-                    background: "rgba(219,234,254,0.6)",
-                    border: "1.5px dashed rgba(147,197,253,0.7)",
-                  }}
-                >
-                  <Plus className="w-4 h-4 text-blue-400" />
-                </motion.button>
-              )}
-            </div>
-          ))}
+                    <Plus className="w-4 h-4 text-blue-400" />
+                  </motion.button>
+                )}
+              </div>
+            ))}
 
-          <div className="text-center mt-0.5" style={{ fontSize: "8px", color: "rgba(96,165,250,0.8)", lineHeight: 1.2, fontWeight: 600, letterSpacing: "0.02em" }}>
-            TAP TO<br />SEND LOVE
+            <div className="text-center" style={{ fontSize: "7.5px", color: "rgba(96,165,250,0.85)", lineHeight: 1.3, fontWeight: 700, letterSpacing: "0.03em", flexShrink: 0 }}>
+              TAP TO<br />SEND LOVE
+            </div>
           </div>
         </motion.div>
       </div>
