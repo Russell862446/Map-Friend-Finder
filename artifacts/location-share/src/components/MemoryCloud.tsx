@@ -215,165 +215,218 @@ export default function MemoryCloud({ userId, groupId, userName }: Props) {
         )}
       </AnimatePresence>
 
-      {/* Cloud panel */}
+      {/* Cloud column — individual cloud puffs stacked vertically */}
       <div
         className="absolute z-[1000]"
-        style={{ right: "4px", top: "168px" }}
+        style={{ right: "6px", top: "160px", display: "flex", flexDirection: "column", alignItems: "center", gap: "6px" }}
         onClick={(e) => e.stopPropagation()}
       >
+        {/* Tiny heart cloud at top */}
         <motion.div
-          animate={{ y: [0, -5, 0] }}
-          transition={{ duration: 4.5, repeat: Infinity, ease: "easeInOut" }}
-          style={{ position: "relative", width: 96, height: 334 }}
+          animate={{ y: [0, -4, 0] }}
+          transition={{ duration: 3.8, repeat: Infinity, ease: "easeInOut", delay: 0 }}
+          style={{ filter: "drop-shadow(0 4px 10px rgba(236,72,153,0.35))", position: "relative" }}
         >
-          {/* Fluffy cloud SVG shape — overlapping circles that merge */}
-          <svg
-            viewBox="0 0 96 334"
-            width="96"
-            height="334"
-            style={{
-              position: "absolute",
-              top: 0,
-              left: 0,
-              filter: [
-                "drop-shadow(0 8px 22px rgba(147,197,253,0.52))",
-                "drop-shadow(0 2px 6px rgba(147,197,253,0.28))",
-                "drop-shadow(0 -2px 8px rgba(255,255,255,0.6))",
-              ].join(" "),
-              overflow: "visible",
-            }}
-          >
+          <svg viewBox="0 0 64 38" width="64" height="38">
             <defs>
-              <linearGradient id="cloudGrad" gradientUnits="userSpaceOnUse" x1="48" y1="0" x2="48" y2="334">
-                <stop offset="0%" stopColor="#ffffff" />
-                <stop offset="55%" stopColor="#eef6ff" />
-                <stop offset="100%" stopColor="#dbeafe" />
+              <linearGradient id="hpuff" x1="32" y1="0" x2="32" y2="38" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor="#fff0f6" />
+                <stop offset="100%" stopColor="#fce7f3" />
               </linearGradient>
             </defs>
-
-            {/* Main pill body */}
-            <rect x="12" y="44" width="72" height="282" rx="30" fill="url(#cloudGrad)" />
-
-            {/* Top bumps — 3 overlapping circles for fluffy cumulus top */}
-            <circle cx="24" cy="52" r="22" fill="url(#cloudGrad)" />
-            <circle cx="48" cy="30" r="28" fill="url(#cloudGrad)" />
-            <circle cx="73" cy="56" r="18" fill="url(#cloudGrad)" />
-
-            {/* Left side puffs */}
-            <circle cx="5"  cy="118" r="14" fill="url(#cloudGrad)" />
-            <circle cx="4"  cy="182" r="12" fill="url(#cloudGrad)" />
-            <circle cx="6"  cy="244" r="11" fill="url(#cloudGrad)" />
-
-            {/* Right side puffs */}
-            <circle cx="91" cy="138" r="13" fill="url(#cloudGrad)" />
-            <circle cx="92" cy="204" r="11" fill="url(#cloudGrad)" />
-            <circle cx="90" cy="268" r="10" fill="url(#cloudGrad)" />
-
-            {/* Subtle inner highlight at top for 3-D depth */}
-            <ellipse cx="48" cy="50" rx="26" ry="10" fill="rgba(255,255,255,0.55)" />
+            <rect x="5" y="14" width="54" height="22" rx="11" fill="url(#hpuff)" />
+            <circle cx="16" cy="18" r="12" fill="url(#hpuff)" />
+            <circle cx="32" cy="8"  r="13" fill="url(#hpuff)" />
+            <circle cx="48" cy="18" r="11" fill="url(#hpuff)" />
+            <ellipse cx="32" cy="10" rx="14" ry="5" fill="rgba(255,255,255,0.6)" />
           </svg>
+          <div style={{ position: "absolute", top: 0, left: 0, width: 64, height: 38, display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none" }}>
+            <Heart className="w-3.5 h-3.5 text-pink-400 fill-pink-300" style={{ marginTop: 6 }} />
+          </div>
+        </motion.div>
 
-          {/* Content layer — sits over the cloud shape */}
-          <div
-            style={{
-              position: "absolute",
-              top: 44,
-              left: 12,
-              width: 72,
-              height: 282,
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 10,
-              padding: "10px 8px",
-            }}
-          >
-            {/* Heart icon at top */}
-            <Heart className="w-3.5 h-3.5 text-pink-400 fill-pink-300" style={{ flexShrink: 0 }} />
+        {/* 4 photo cloud puffs */}
+        {photos.map((photo, i) => {
+          const delays = [0.3, 0.9, 1.5, 2.1];
+          const durations = [4.2, 3.6, 4.8, 4.0];
+          const gid = `cpuff${i}`;
+          return (
+            <motion.div
+              key={i}
+              animate={{ y: [0, -5, 0] }}
+              transition={{ duration: durations[i], repeat: Infinity, ease: "easeInOut", delay: delays[i] }}
+              style={{ position: "relative", width: 80, height: 66 }}
+              className="relative group"
+            >
+              {/* Cloud puff SVG */}
+              <svg
+                viewBox="0 0 80 66"
+                width="80"
+                height="66"
+                style={{
+                  position: "absolute",
+                  top: 0, left: 0,
+                  filter: thinkingOf === i
+                    ? "drop-shadow(0 0 10px rgba(236,72,153,0.55)) drop-shadow(0 5px 14px rgba(147,197,253,0.45))"
+                    : "drop-shadow(0 5px 14px rgba(147,197,253,0.45)) drop-shadow(0 2px 4px rgba(147,197,253,0.2))",
+                  transition: "filter 0.4s",
+                  overflow: "visible",
+                }}
+              >
+                <defs>
+                  <linearGradient id={gid} x1="40" y1="0" x2="40" y2="66" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stopColor="#ffffff" />
+                    <stop offset="100%" stopColor="#dbeafe" />
+                  </linearGradient>
+                </defs>
+                {/* Main body */}
+                <rect x="6" y="22" width="68" height="40" rx="18" fill={`url(#${gid})`} />
+                {/* Top bumps */}
+                <circle cx="18" cy="28" r="16" fill={`url(#${gid})`} />
+                <circle cx="40" cy="14" r="18" fill={`url(#${gid})`} />
+                <circle cx="62" cy="28" r="13" fill={`url(#${gid})`} />
+                {/* Highlight */}
+                <ellipse cx="40" cy="16" rx="16" ry="6" fill="rgba(255,255,255,0.6)" />
+              </svg>
 
-            {/* 4 photo slots */}
-            {photos.map((photo, i) => (
-              <div key={i} className="relative group" style={{ flexShrink: 0 }}>
+              {/* Slot content — centered in the cloud body */}
+              <div
+                style={{
+                  position: "absolute",
+                  top: 22,
+                  left: 6,
+                  width: 68,
+                  height: 40,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
                 {photo ? (
-                  <motion.button
-                    whileTap={{ scale: 0.9 }}
+                  <button
                     onClick={() => handleSlotClick(i)}
                     disabled={thinkingOf === i}
-                    className="relative block"
                     title={`Thinking of ${photo.label}`}
+                    style={{ position: "relative", display: "block", background: "none", border: "none", padding: 0, cursor: "pointer" }}
                   >
                     <img
                       src={photo.dataUrl}
                       alt={photo.label}
-                      className="w-11 h-11 rounded-2xl object-cover"
                       style={{
+                        width: 36,
+                        height: 36,
+                        borderRadius: 10,
+                        objectFit: "cover",
                         boxShadow: thinkingOf === i
-                          ? "0 0 0 3px rgba(236,72,153,0.6), 0 4px 12px rgba(0,0,0,0.15)"
+                          ? "0 0 0 2.5px rgba(236,72,153,0.7), 0 3px 10px rgba(0,0,0,0.18)"
                           : "0 2px 8px rgba(0,0,0,0.18)",
                         transition: "box-shadow 0.3s",
+                        display: "block",
                       }}
                     />
                     {thinkingOf === i && (
                       <motion.div
-                        initial={{ scale: 0 }}
                         animate={{ scale: [1, 1.3, 1] }}
                         transition={{ duration: 0.6, repeat: Infinity }}
-                        className="absolute -top-1 -right-1 w-4 h-4 bg-pink-500 rounded-full flex items-center justify-center"
-                        style={{ boxShadow: "0 0 8px rgba(236,72,153,0.6)" }}
+                        style={{
+                          position: "absolute", top: -5, right: -5,
+                          width: 14, height: 14,
+                          background: "#ec4899", borderRadius: "50%",
+                          display: "flex", alignItems: "center", justifyContent: "center",
+                          boxShadow: "0 0 8px rgba(236,72,153,0.6)",
+                        }}
                       >
-                        <Heart className="w-2.5 h-2.5 text-white fill-white" />
+                        <Heart style={{ width: 8, height: 8, color: "#fff", fill: "#fff" }} />
                       </motion.div>
                     )}
-                    {/* Label tooltip */}
-                    <div
-                      className="absolute right-full mr-2 top-1/2 -translate-y-1/2 whitespace-nowrap pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity"
-                      style={{
-                        background: "rgba(255,255,255,0.95)",
-                        borderRadius: "10px",
-                        padding: "4px 10px",
-                        fontSize: "12px",
-                        fontWeight: 600,
-                        color: "#374151",
-                        boxShadow: "0 4px 16px rgba(0,0,0,0.12)",
-                        border: "1px solid rgba(0,0,0,0.06)",
-                      }}
-                    >
-                      {photo.label}
-                    </div>
-                    {/* Remove — shown on hover */}
-                    <div
-                      role="button"
-                      tabIndex={0}
-                      onClick={(e) => handleRemovePhoto(i, e)}
-                      onKeyDown={(e) => e.key === "Enter" && handleRemovePhoto(i, e as unknown as React.MouseEvent)}
-                      className="absolute -top-1.5 -left-1.5 w-4 h-4 bg-gray-400 hover:bg-red-400 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity text-white cursor-pointer"
-                      style={{ fontSize: "9px", lineHeight: 1, fontWeight: 700 }}
-                      title="Remove"
-                    >
-                      ×
-                    </div>
-                  </motion.button>
+                  </button>
                 ) : (
                   <motion.button
-                    whileTap={{ scale: 0.9 }}
+                    whileTap={{ scale: 0.88 }}
                     onClick={() => handleSlotClick(i)}
-                    className="w-11 h-11 rounded-2xl flex items-center justify-center transition-colors"
                     title="Add a memory photo"
                     style={{
-                      background: "rgba(219,234,254,0.6)",
-                      border: "1.5px dashed rgba(147,197,253,0.7)",
+                      width: 36, height: 36,
+                      borderRadius: 10,
+                      background: "rgba(219,234,254,0.7)",
+                      border: "1.5px dashed rgba(147,197,253,0.8)",
+                      display: "flex", alignItems: "center", justifyContent: "center",
+                      cursor: "pointer",
                     }}
                   >
-                    <Plus className="w-4 h-4 text-blue-400" />
+                    <Plus style={{ width: 16, height: 16, color: "#60a5fa" }} />
                   </motion.button>
                 )}
               </div>
-            ))}
 
-            <div className="text-center" style={{ fontSize: "7.5px", color: "rgba(96,165,250,0.85)", lineHeight: 1.3, fontWeight: 700, letterSpacing: "0.03em", flexShrink: 0 }}>
-              TAP TO<br />SEND LOVE
-            </div>
+              {/* Label tooltip — appears to the left */}
+              {photo && (
+                <div
+                  className="absolute right-full mr-1 top-1/2 -translate-y-1/2 whitespace-nowrap pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity"
+                  style={{
+                    background: "rgba(255,255,255,0.96)",
+                    borderRadius: "10px",
+                    padding: "4px 10px",
+                    fontSize: "11px",
+                    fontWeight: 600,
+                    color: "#374151",
+                    boxShadow: "0 4px 16px rgba(0,0,0,0.12)",
+                    border: "1px solid rgba(0,0,0,0.06)",
+                  }}
+                >
+                  {photo.label}
+                </div>
+              )}
+
+              {/* Remove button */}
+              {photo && (
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onClick={(e) => handleRemovePhoto(i, e)}
+                  onKeyDown={(e) => e.key === "Enter" && handleRemovePhoto(i, e as unknown as React.MouseEvent)}
+                  className="absolute opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                  style={{
+                    top: 18, left: 2,
+                    width: 16, height: 16,
+                    background: "#9ca3af",
+                    borderRadius: "50%",
+                    display: "flex", alignItems: "center", justifyContent: "center",
+                    fontSize: "9px", fontWeight: 700, color: "#fff",
+                    lineHeight: 1,
+                  }}
+                  title="Remove"
+                >
+                  ×
+                </div>
+              )}
+            </motion.div>
+          );
+        })}
+
+        {/* "Tap to send love" label cloud */}
+        <motion.div
+          animate={{ y: [0, -3, 0] }}
+          transition={{ duration: 5, repeat: Infinity, ease: "easeInOut", delay: 2.5 }}
+          style={{ filter: "drop-shadow(0 3px 8px rgba(147,197,253,0.35))", position: "relative" }}
+        >
+          <svg viewBox="0 0 72 32" width="72" height="32">
+            <defs>
+              <linearGradient id="tpuff" x1="36" y1="0" x2="36" y2="32" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor="#ffffff" />
+                <stop offset="100%" stopColor="#eff6ff" />
+              </linearGradient>
+            </defs>
+            <rect x="4" y="10" width="64" height="20" rx="10" fill="url(#tpuff)" />
+            <circle cx="14" cy="14" r="10" fill="url(#tpuff)" />
+            <circle cx="36" cy="6"  r="11" fill="url(#tpuff)" />
+            <circle cx="58" cy="14" r="9"  fill="url(#tpuff)" />
+            <ellipse cx="36" cy="7" rx="12" ry="4" fill="rgba(255,255,255,0.55)" />
+          </svg>
+          <div style={{ position: "absolute", top: 10, left: 4, width: 64, height: 20, display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none" }}>
+            <span style={{ fontSize: "7px", fontWeight: 700, color: "rgba(96,165,250,0.9)", letterSpacing: "0.04em", textTransform: "uppercase", lineHeight: 1 }}>
+              tap · send love
+            </span>
           </div>
         </motion.div>
       </div>
