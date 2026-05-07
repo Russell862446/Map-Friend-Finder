@@ -242,9 +242,66 @@ export default function SettingsPage() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, delay: 0.1 }}
-          className="bg-card border border-border rounded-2xl p-5 shadow-sm space-y-4"
+          className="bg-card border border-border rounded-2xl p-5 shadow-sm space-y-5"
         >
           <h2 className="font-semibold text-foreground">Your profile</h2>
+
+          {/* Photo upload — big and obvious */}
+          <div className="flex flex-col items-center gap-3 py-2">
+            <label className="text-sm font-medium text-muted-foreground self-start">Profile photo</label>
+            <div className="flex items-center gap-5 w-full">
+              {/* Large circle preview */}
+              <button
+                onClick={() => photoInputRef.current?.click()}
+                className="relative w-20 h-20 rounded-full flex-shrink-0 overflow-hidden active:scale-95 transition-transform"
+                style={{ backgroundColor: selectedColor, boxShadow: "0 4px 16px rgba(0,0,0,0.15)" }}
+                title="Tap to choose a photo"
+              >
+                {avatarPreview ? (
+                  <img src={avatarPreview} alt="Profile" className="w-full h-full object-cover" />
+                ) : (
+                  <span className="text-white text-2xl font-bold">{initials}</span>
+                )}
+                {/* Camera badge */}
+                <div
+                  className="absolute bottom-0 right-0 w-7 h-7 rounded-full flex items-center justify-center"
+                  style={{ background: "linear-gradient(135deg,#4F46E5,#7C3AED)", border: "2px solid white" }}
+                >
+                  <Camera className="w-3.5 h-3.5 text-white" />
+                </div>
+              </button>
+
+              {/* CTA text + button */}
+              <div className="flex-1 space-y-2">
+                <p className="text-sm text-foreground font-medium leading-snug">
+                  {avatarPreview ? "Looking great! 📸" : "Add your face to your pin"}
+                </p>
+                <p className="text-xs text-muted-foreground leading-snug">
+                  {avatarPreview
+                    ? "Your photo shows on the map for everyone in your group."
+                    : "Your photo will appear on the map so family can recognise you instantly."}
+                </p>
+                <button
+                  onClick={() => photoInputRef.current?.click()}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-white active:scale-95 transition-transform"
+                  style={{ background: "linear-gradient(135deg,#4F46E5,#7C3AED)" }}
+                >
+                  <Camera className="w-3.5 h-3.5" />
+                  {avatarPreview ? "Change photo" : "Add photo"}
+                </button>
+                {avatarPreview && (
+                  <button
+                    onClick={() => setAvatarPreview(null)}
+                    className="block text-xs text-muted-foreground underline underline-offset-2 mt-1"
+                  >
+                    Remove photo
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="h-px bg-border" />
 
           <div className="space-y-2">
             <label className="text-sm text-muted-foreground">Display name</label>
@@ -258,7 +315,7 @@ export default function SettingsPage() {
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm text-muted-foreground">Avatar color</label>
+            <label className="text-sm text-muted-foreground">Pin colour</label>
             <div className="flex gap-2 flex-wrap">
               {AVATAR_COLORS.map((color) => (
                 <button
@@ -283,7 +340,7 @@ export default function SettingsPage() {
             disabled={isSaving}
             className="w-full h-11 bg-primary text-primary-foreground rounded-xl font-semibold hover:opacity-90 disabled:opacity-60 transition-opacity"
           >
-            {isSaving ? "Saving..." : saved ? "Saved!" : "Save changes"}
+            {isSaving ? "Saving..." : saved ? "Saved ✓" : "Save changes"}
           </button>
         </motion.div>
 
