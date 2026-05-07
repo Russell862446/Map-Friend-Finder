@@ -5,6 +5,7 @@ import groupsRouter from "./groups";
 import locationsRouter from "./locations";
 import wavesRouter from "./waves";
 import thoughtsRouter from "./thoughts";
+import pushRouter from "./push";
 
 const router: IRouter = Router();
 
@@ -14,5 +15,6 @@ router.use(groupsRouter);
 router.use(locationsRouter);
 router.use(wavesRouter);
 router.use(thoughtsRouter);
+router.use(pushRouter);
 
 export default router;

@@ -207,6 +207,43 @@ export default function MapPage() {
     return () => clearInterval(interval);
   }, [groupId, userId, permissionStatus, queryClient]);
 
+  // Register service worker + subscribe to push notifications
+  useEffect(() => {
+    if (!userId || !groupId) return;
+    if (!("serviceWorker" in navigator) || !("PushManager" in window)) return;
+
+    const VAPID_PUBLIC_KEY = "BF5GvxSQCBl2cCLSH6ZATp_5fpij_fYjEEkzsp2e6VBwnv7lfJcueVP-pFQLHSxSte7xmPTNgmEZajBnt2nOL6U";
+
+    function urlBase64ToUint8Array(base64String: string) {
+      const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+      const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+      const rawData = window.atob(base64);
+      const outputArray = new Uint8Array(rawData.length);
+      for (let i = 0; i < rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
+      return outputArray;
+    }
+
+    (async () => {
+      try {
+        const reg = await navigator.serviceWorker.register("/sw.js");
+        const permission = await Notification.requestPermission();
+        if (permission !== "granted") return;
+        const existing = await reg.pushManager.getSubscription();
+        const sub = existing ?? await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
+        });
+        await fetch("/api/push/subscribe", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ userId, subscription: sub.toJSON() }),
+        });
+      } catch {
+        // push not supported / blocked — silent
+      }
+    })();
+  }, [userId, groupId]);
+
   // Poll for incoming waves
   useEffect(() => {
     if (!userId) return;

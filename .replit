@@ -27,3 +27,10 @@ timeoutMs = 20000
 
 [nix]
 channel = "stable-25_05"
+
+[userenv]
+
+[userenv.shared]
+VAPID_PUBLIC_KEY = "BF5GvxSQCBl2cCLSH6ZATp_5fpij_fYjEEkzsp2e6VBwnv7lfJcueVP-pFQLHSxSte7xmPTNgmEZajBnt2nOL6U"
+VAPID_PRIVATE_KEY = "bcHlF2SFCXHa1jiXGVf3F1GA47CgWxP4bFvwQGVX-t8"
+VAPID_EMAIL = "mailto:app@familylocation.app"
