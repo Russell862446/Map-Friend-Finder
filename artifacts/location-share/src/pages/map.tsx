@@ -15,6 +15,7 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { countryCodeToFlag, getOrCreateDeviceId, getStoredGroupId, getStoredUserId } from "@/lib/utils";
 import MemoryCloud from "@/components/MemoryCloud";
+import QuickMessageSheet from "@/components/QuickMessageSheet";
 
 function createMemberIcon(color: string, initials: string, avatarUrl?: string | null) {
   const inner = avatarUrl
@@ -118,6 +119,9 @@ export default function MapPage() {
   const [permissionStatus, setPermissionStatus] = useState<"checking" | "prompt" | "granted" | "denied">("checking");
   const [wavingTo, setWavingTo] = useState<number | null>(null);
   const seenWaveIdsRef = useRef<Set<number>>(new Set());
+  type MessageTarget = { userId: number; name: string; avatarColor: string; avatarUrl?: string | null } | null;
+  const [messageTarget, setMessageTarget] = useState<MessageTarget>(null);
+  const seenMessageIdsRef = useRef<Set<number>>(new Set());
   const updateLocationMutation = useUpdateLocation();
 
   type HistoryPoint = { id: number; latitude: number; longitude: number; city: string | null; recordedAt: string };
@@ -277,6 +281,42 @@ export default function MapPage() {
     };
     checkWaves();
     const interval = setInterval(checkWaves, 5000);
+    return () => clearInterval(interval);
+  }, [userId, revealPanel]);
+
+  // Poll for incoming targeted messages
+  useEffect(() => {
+    if (!userId) return;
+    const checkMessages = async () => {
+      try {
+        const res = await fetch(`/api/messages/incoming/${userId}`);
+        if (!res.ok) return;
+        const msgs: Array<{ id: number; from_name: string; content: string }> = await res.json();
+        for (const msg of msgs) {
+          if (!seenMessageIdsRef.current.has(msg.id)) {
+            seenMessageIdsRef.current.add(msg.id);
+            toast(`💬 ${msg.from_name}: ${msg.content}`, {
+              duration: 6000,
+              style: {
+                background: "rgba(255,255,255,0.95)",
+                backdropFilter: "blur(16px)",
+                border: "1px solid rgba(0,0,0,0.08)",
+                borderRadius: "16px",
+                fontWeight: "600",
+                fontSize: "15px",
+                color: "#111",
+                boxShadow: "0 8px 32px rgba(0,0,0,0.12)",
+              },
+            });
+            revealPanel();
+          }
+        }
+      } catch {
+        // silent
+      }
+    };
+    checkMessages();
+    const interval = setInterval(checkMessages, 5000);
     return () => clearInterval(interval);
   }, [userId, revealPanel]);
 
@@ -760,6 +800,14 @@ export default function MapPage() {
                             {isSendingWave ? "Sent!" : "Say Hi"}
                           </button>
                           <button
+                            onClick={() => setMessageTarget({ userId: member.userId, name: member.name, avatarColor: member.avatarColor, avatarUrl: member.avatarUrl })}
+                            className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all active:scale-90"
+                            style={{ background: "rgba(236,72,153,0.10)", color: "#db2777" }}
+                          >
+                            <span style={{ fontSize: "12px" }}>💬</span>
+                            Message
+                          </button>
+                          <button
                             onClick={() => loadTrail(member)}
                             className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all active:scale-90"
                             style={{
@@ -803,6 +851,29 @@ export default function MapPage() {
         groupId={groupId}
         userName={currentUser?.name ?? ""}
       />
+
+      {/* Quick message sheet for group members */}
+      {userId && groupId && (
+        <QuickMessageSheet
+          isOpen={!!messageTarget}
+          onClose={() => setMessageTarget(null)}
+          recipientName={messageTarget?.name ?? ""}
+          recipientColor={messageTarget?.avatarColor}
+          recipientAvatarUrl={messageTarget?.avatarUrl}
+          onSend={async (msg) => {
+            await fetch("/api/messages", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                fromUserId: userId,
+                groupId,
+                content: msg,
+                toUserId: messageTarget?.userId,
+              }),
+            });
+          }}
+        />
+      )}
 
       {/* Reveal pill when panel is hidden */}
       <AnimatePresence>

@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Plus, Heart } from "lucide-react";
 import { toast } from "sonner";
+import QuickMessageSheet from "./QuickMessageSheet";
 
 interface MemoryPhoto {
   dataUrl: string;
@@ -37,6 +38,7 @@ export default function MemoryCloud({ userId, groupId, userName }: Props) {
   const [thinkingOf, setThinkingOf] = useState<number | null>(null);
   const [labelPrompt, setLabelPrompt] = useState<{ index: number; dataUrl: string } | null>(null);
   const [labelInput, setLabelInput] = useState("");
+  const [cloudMessageTarget, setCloudMessageTarget] = useState<{ index: number; label: string } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const addingIndexRef = useRef<number>(0);
   const seenThoughtIdsRef = useRef<Set<number>>(new Set());
@@ -55,7 +57,8 @@ export default function MemoryCloud({ userId, groupId, userName }: Props) {
       addingIndexRef.current = index;
       fileInputRef.current?.click();
     } else {
-      handleThinkOf(index);
+      // Open message sheet instead of directly sending
+      setCloudMessageTarget({ index, label: photos[index]!.label });
     }
   };
 
@@ -85,33 +88,20 @@ export default function MemoryCloud({ userId, groupId, userName }: Props) {
     updatePhoto(index, null);
   };
 
-  const handleThinkOf = async (index: number) => {
-    const photo = photos[index];
-    if (!photo || !userId || !groupId || thinkingOf === index) return;
+  const triggerHeartAnimation = (index: number) => {
     setThinkingOf(index);
-    try {
-      await fetch("/api/thoughts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ fromUserId: userId, groupId, label: photo.label }),
-      });
-      toast(`❤️ Sending love to ${photo.label}`, {
-        duration: 3000,
-        style: {
-          background: "linear-gradient(135deg, rgba(236,72,153,0.92) 0%, rgba(168,85,247,0.92) 100%)",
-          borderRadius: "16px",
-          fontWeight: "600",
-          fontSize: "15px",
-          color: "#fff",
-          boxShadow: "0 8px 32px rgba(168,85,247,0.35)",
-          border: "none",
-        },
-      });
-    } catch {
-      // silent
-    } finally {
-      setTimeout(() => setThinkingOf(null), 3000);
-    }
+    setTimeout(() => setThinkingOf(null), 3000);
+  };
+
+  const handleCloudMessageSend = async (msg: string) => {
+    if (!cloudMessageTarget || !userId || !groupId) return;
+    const { index, label } = cloudMessageTarget;
+    await fetch("/api/thoughts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fromUserId: userId, groupId, label: `${label}: ${msg}` }),
+    });
+    triggerHeartAnimation(index);
   };
 
   const pollThoughts = useCallback(async () => {
@@ -123,7 +113,7 @@ export default function MemoryCloud({ userId, groupId, userName }: Props) {
       for (const t of thoughts) {
         if (!seenThoughtIdsRef.current.has(t.id)) {
           seenThoughtIdsRef.current.add(t.id);
-          toast(`☁️ ${t.fromName} is thinking of ${t.label} — nice to be remembered`, {
+          toast(`☁️ ${t.fromName} — ${t.label}`, {
             duration: 6000,
             style: {
               background: "linear-gradient(135deg, rgba(255,255,255,0.96) 0%, rgba(219,234,254,0.96) 100%)",
@@ -215,6 +205,17 @@ export default function MemoryCloud({ userId, groupId, userName }: Props) {
         )}
       </AnimatePresence>
 
+      {/* Quick message sheet for cloud people */}
+      {cloudMessageTarget && (
+        <QuickMessageSheet
+          isOpen={!!cloudMessageTarget}
+          onClose={() => setCloudMessageTarget(null)}
+          recipientName={cloudMessageTarget.label}
+          recipientColor="#818cf8"
+          onSend={handleCloudMessageSend}
+        />
+      )}
+
       {/* Cloud column — individual cloud puffs stacked vertically */}
       <div
         className="absolute z-[1000]"
@@ -279,42 +280,33 @@ export default function MemoryCloud({ userId, groupId, userName }: Props) {
                     <stop offset="100%" stopColor="#dbeafe" />
                   </linearGradient>
                 </defs>
-                {/* Main body */}
                 <rect x="6" y="22" width="68" height="40" rx="18" fill={`url(#${gid})`} />
-                {/* Top bumps */}
                 <circle cx="18" cy="28" r="16" fill={`url(#${gid})`} />
                 <circle cx="40" cy="14" r="18" fill={`url(#${gid})`} />
                 <circle cx="62" cy="28" r="13" fill={`url(#${gid})`} />
-                {/* Highlight */}
                 <ellipse cx="40" cy="16" rx="16" ry="6" fill="rgba(255,255,255,0.6)" />
               </svg>
 
-              {/* Slot content — centered in the cloud body */}
+              {/* Slot content */}
               <div
                 style={{
                   position: "absolute",
-                  top: 22,
-                  left: 6,
-                  width: 68,
-                  height: 40,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
+                  top: 22, left: 6, width: 68, height: 40,
+                  display: "flex", alignItems: "center", justifyContent: "center",
                 }}
               >
                 {photo ? (
                   <button
                     onClick={() => handleSlotClick(i)}
                     disabled={thinkingOf === i}
-                    title={`Thinking of ${photo.label}`}
+                    title={`Send a message to ${photo.label}`}
                     style={{ position: "relative", display: "block", background: "none", border: "none", padding: 0, cursor: "pointer" }}
                   >
                     <img
                       src={photo.dataUrl}
                       alt={photo.label}
                       style={{
-                        width: 36,
-                        height: 36,
+                        width: 36, height: 36,
                         borderRadius: 10,
                         objectFit: "cover",
                         boxShadow: thinkingOf === i
@@ -359,7 +351,7 @@ export default function MemoryCloud({ userId, groupId, userName }: Props) {
                 )}
               </div>
 
-              {/* Label tooltip — appears to the left */}
+              {/* Label tooltip */}
               {photo && (
                 <div
                   className="absolute right-full mr-1 top-1/2 -translate-y-1/2 whitespace-nowrap pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity"
@@ -404,7 +396,7 @@ export default function MemoryCloud({ userId, groupId, userName }: Props) {
           );
         })}
 
-        {/* "Tap to send love" label cloud */}
+        {/* "Tap to message" label cloud */}
         <motion.div
           animate={{ y: [0, -3, 0] }}
           transition={{ duration: 5, repeat: Infinity, ease: "easeInOut", delay: 2.5 }}
@@ -425,7 +417,7 @@ export default function MemoryCloud({ userId, groupId, userName }: Props) {
           </svg>
           <div style={{ position: "absolute", top: 10, left: 4, width: 64, height: 20, display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none" }}>
             <span style={{ fontSize: "7px", fontWeight: 700, color: "rgba(96,165,250,0.9)", letterSpacing: "0.04em", textTransform: "uppercase", lineHeight: 1 }}>
-              tap · send love
+              tap · message
             </span>
           </div>
         </motion.div>
