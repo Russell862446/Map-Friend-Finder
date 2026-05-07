@@ -1,7 +1,7 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useLocation } from "wouter";
 import { motion } from "framer-motion";
-import { Copy, Check, MapPin, ArrowLeft, LogOut, Mail } from "lucide-react";
+import { Copy, Check, MapPin, ArrowLeft, LogOut, Mail, Camera } from "lucide-react";
 import {
   useGetMe,
   getGetMeQueryKey,
@@ -29,6 +29,8 @@ export default function SettingsPage() {
   const [selectedColor, setSelectedColor] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const photoInputRef = useRef<HTMLInputElement>(null);
 
   const { data: currentUser } = useGetMe(
     { deviceId },
@@ -46,8 +48,36 @@ export default function SettingsPage() {
     if (currentUser) {
       setName(currentUser.name);
       setSelectedColor(currentUser.avatarColor);
+      if (currentUser.avatarUrl && avatarPreview === null) {
+        setAvatarPreview(currentUser.avatarUrl);
+      }
     }
   }, [currentUser]);
+
+  const handlePhotoSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const dataUrl = ev.target?.result as string;
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        const size = 160;
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d")!;
+        const min = Math.min(img.width, img.height);
+        const sx = (img.width - min) / 2;
+        const sy = (img.height - min) / 2;
+        ctx.drawImage(img, sx, sy, min, min, 0, 0, size, size);
+        setAvatarPreview(canvas.toDataURL("image/jpeg", 0.82));
+      };
+      img.src = dataUrl;
+    };
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  };
 
   const handleCopyCode = () => {
     if (!group?.inviteCode) return;
@@ -80,7 +110,7 @@ export default function SettingsPage() {
     try {
       await updateUser.mutateAsync({
         userId,
-        data: { name, avatarColor: selectedColor },
+        data: { name, avatarColor: selectedColor, avatarUrl: avatarPreview ?? undefined },
       });
       queryClient.invalidateQueries({ queryKey: getGetMeQueryKey({ deviceId }) });
       setSaved(true);
@@ -116,15 +146,31 @@ export default function SettingsPage() {
           Back to map
         </button>
         <div className="flex items-center gap-4">
-          <div
-            className="w-16 h-16 rounded-2xl flex items-center justify-center text-white text-xl font-bold"
+          <input
+            ref={photoInputRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={handlePhotoSelect}
+          />
+          <button
+            onClick={() => photoInputRef.current?.click()}
+            className="relative w-16 h-16 rounded-2xl overflow-hidden flex-shrink-0 active:scale-95 transition-transform"
             style={{ backgroundColor: selectedColor }}
+            title="Change profile photo"
           >
-            {initials}
-          </div>
+            {avatarPreview ? (
+              <img src={avatarPreview} alt="Profile" className="w-full h-full object-cover" />
+            ) : (
+              <span className="text-white text-xl font-bold">{initials}</span>
+            )}
+            <div className="absolute inset-0 bg-black/30 flex items-end justify-center pb-1">
+              <Camera className="w-4 h-4 text-white" />
+            </div>
+          </button>
           <div>
             <h1 className="text-xl font-bold text-white">{currentUser?.name ?? "Loading..."}</h1>
-            <p className="text-white/60 text-sm">Your profile</p>
+            <p className="text-white/60 text-sm">Tap photo to change</p>
           </div>
         </div>
       </div>

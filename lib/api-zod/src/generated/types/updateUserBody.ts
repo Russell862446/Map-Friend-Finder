@@ -9,4 +9,6 @@
 export interface UpdateUserBody {
   name?: string;
   avatarColor?: string;
+  /** @nullable */
+  avatarUrl?: string | null;
 }

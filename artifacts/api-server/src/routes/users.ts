@@ -53,9 +53,10 @@ router.patch("/users/:userId", async (req, res): Promise<void> => {
     return;
   }
 
-  const updates: Partial<{ name: string; avatarColor: string }> = {};
+  const updates: Partial<{ name: string; avatarColor: string; avatarUrl: string | null }> = {};
   if (body.data.name != null) updates.name = body.data.name;
   if (body.data.avatarColor != null) updates.avatarColor = body.data.avatarColor;
+  if (Object.prototype.hasOwnProperty.call(body.data, "avatarUrl")) updates.avatarUrl = body.data.avatarUrl ?? null;
 
   const [user] = await db.update(usersTable)
     .set(updates)

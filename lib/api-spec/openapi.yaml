@@ -236,6 +236,8 @@ components:
           type: string
         avatarColor:
           type: string
+        avatarUrl:
+          type: ["string", "null"]
         createdAt:
           type: string
           format: date-time
@@ -244,6 +246,7 @@ components:
         - deviceId
         - name
         - avatarColor
+        - avatarUrl
         - createdAt
 
     UpdateUserBody:
@@ -253,6 +256,8 @@ components:
           type: string
         avatarColor:
           type: string
+        avatarUrl:
+          type: ["string", "null"]
 
     Group:
       type: object
@@ -324,6 +329,8 @@ components:
           type: string
         avatarColor:
           type: string
+        avatarUrl:
+          type: ["string", "null"]
         latitude:
           type: ["number", "null"]
         longitude:
@@ -343,6 +350,7 @@ components:
         - userId
         - name
         - avatarColor
+        - avatarUrl
         - latitude
         - longitude
         - country

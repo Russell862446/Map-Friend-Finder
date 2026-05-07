@@ -16,7 +16,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import { countryCodeToFlag, getOrCreateDeviceId, getStoredGroupId, getStoredUserId } from "@/lib/utils";
 import MemoryCloud from "@/components/MemoryCloud";
 
-function createMemberIcon(color: string, initials: string) {
+function createMemberIcon(color: string, initials: string, avatarUrl?: string | null) {
+  const inner = avatarUrl
+    ? `<img src="${avatarUrl}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;" />`
+    : initials;
   return L.divIcon({
     className: "",
     html: `
@@ -30,11 +33,13 @@ function createMemberIcon(color: string, initials: string) {
         font-weight:800;color:white;
         font-size:15px;font-family:Inter,sans-serif;
         position:relative;
-      ">${initials}<div style="
+        overflow:hidden;
+      ">${inner}<div style="
         position:absolute;bottom:-2px;right:-2px;
         width:12px;height:12px;
         background:#22c55e;border-radius:50%;
         border:2px solid white;
+        z-index:2;
       "></div></div>`,
     iconSize: [44, 44],
     iconAnchor: [22, 22],
@@ -511,7 +516,7 @@ export default function MapPage() {
             <Marker
               key={member.userId}
               position={[member.latitude, member.longitude]}
-              icon={createMemberIcon(member.avatarColor, initials)}
+              icon={createMemberIcon(member.avatarColor, initials, member.avatarUrl)}
             >
               <Popup className="rounded-2xl">
                 <div className="font-bold text-sm">{member.name}</div>
@@ -667,10 +672,12 @@ export default function MapPage() {
                       {/* Avatar */}
                       <div className="relative flex-shrink-0">
                         <div
-                          className="w-11 h-11 rounded-2xl flex items-center justify-center text-white font-bold text-sm"
+                          className="w-11 h-11 rounded-2xl flex items-center justify-center text-white font-bold text-sm overflow-hidden"
                           style={{ backgroundColor: member.avatarColor }}
                         >
-                          {initials}
+                          {member.avatarUrl ? (
+                            <img src={member.avatarUrl} alt={member.name} className="w-full h-full object-cover" />
+                          ) : initials}
                         </div>
                         <div
                           className={`absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-white ${member.isOnline ? "bg-green-400" : "bg-gray-300"}`}

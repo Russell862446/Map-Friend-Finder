@@ -27,6 +27,7 @@ export const GetMeResponse = zod.object({
   deviceId: zod.string(),
   name: zod.string(),
   avatarColor: zod.string(),
+  avatarUrl: zod.string().nullable(),
   createdAt: zod.coerce.date(),
 });
 
@@ -40,6 +41,7 @@ export const UpdateUserParams = zod.object({
 export const UpdateUserBody = zod.object({
   name: zod.string().optional(),
   avatarColor: zod.string().optional(),
+  avatarUrl: zod.string().nullish(),
 });
 
 export const UpdateUserResponse = zod.object({
@@ -47,6 +49,7 @@ export const UpdateUserResponse = zod.object({
   deviceId: zod.string(),
   name: zod.string(),
   avatarColor: zod.string(),
+  avatarUrl: zod.string().nullable(),
   createdAt: zod.coerce.date(),
 });
 
@@ -114,6 +117,7 @@ export const ListGroupMembersResponseItem = zod.object({
   userId: zod.number(),
   name: zod.string(),
   avatarColor: zod.string(),
+  avatarUrl: zod.string().nullable(),
   latitude: zod.number().nullable(),
   longitude: zod.number().nullable(),
   country: zod.string().nullable(),
@@ -160,6 +164,7 @@ export const GetGroupLocationsResponseItem = zod.object({
   userId: zod.number(),
   name: zod.string(),
   avatarColor: zod.string(),
+  avatarUrl: zod.string().nullable(),
   latitude: zod.number().nullable(),
   longitude: zod.number().nullable(),
   country: zod.string().nullable(),

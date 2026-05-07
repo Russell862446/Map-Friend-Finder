@@ -7,6 +7,7 @@ export const usersTable = pgTable("users", {
   deviceId: text("device_id").notNull().unique(),
   name: text("name").notNull().default("Friend"),
   avatarColor: text("avatar_color").notNull().default("#4F46E5"),
+  avatarUrl: text("avatar_url"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

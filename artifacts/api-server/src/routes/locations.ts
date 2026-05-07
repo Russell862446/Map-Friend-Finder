@@ -73,6 +73,7 @@ router.get("/locations/:groupId", async (req, res): Promise<void> => {
     userId: usersTable.id,
     name: usersTable.name,
     avatarColor: usersTable.avatarColor,
+    avatarUrl: usersTable.avatarUrl,
   })
     .from(groupMembersTable)
     .innerJoin(usersTable, eq(groupMembersTable.userId, usersTable.id))
@@ -99,6 +100,7 @@ router.get("/locations/:groupId", async (req, res): Promise<void> => {
       userId: member.userId,
       name: member.name,
       avatarColor: member.avatarColor,
+      avatarUrl: member.avatarUrl ?? null,
       latitude: loc?.latitude ?? null,
       longitude: loc?.longitude ?? null,
       country: loc?.country ?? null,

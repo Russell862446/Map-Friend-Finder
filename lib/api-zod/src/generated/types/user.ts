@@ -11,5 +11,7 @@ export interface User {
   deviceId: string;
   name: string;
   avatarColor: string;
+  /** @nullable */
+  avatarUrl: string | null;
   createdAt: Date;
 }

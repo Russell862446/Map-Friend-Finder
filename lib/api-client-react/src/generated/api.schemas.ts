@@ -14,12 +14,16 @@ export interface User {
   deviceId: string;
   name: string;
   avatarColor: string;
+  /** @nullable */
+  avatarUrl: string | null;
   createdAt: string;
 }
 
 export interface UpdateUserBody {
   name?: string;
   avatarColor?: string;
+  /** @nullable */
+  avatarUrl?: string | null;
 }
 
 export interface Group {
@@ -51,6 +55,8 @@ export interface MemberLocation {
   userId: number;
   name: string;
   avatarColor: string;
+  /** @nullable */
+  avatarUrl: string | null;
   /** @nullable */
   latitude: number | null;
   /** @nullable */

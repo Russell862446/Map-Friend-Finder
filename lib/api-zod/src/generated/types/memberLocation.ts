@@ -11,6 +11,8 @@ export interface MemberLocation {
   name: string;
   avatarColor: string;
   /** @nullable */
+  avatarUrl: string | null;
+  /** @nullable */
   latitude: number | null;
   /** @nullable */
   longitude: number | null;
